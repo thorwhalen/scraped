@@ -112,6 +112,12 @@ HOSTILE = {
     "stray-cell-list": "<td>- x</td>",
     "stray-header-cell": "<th># x</th>",
     "stray-cells-rule": "<td>a</td><td>b</td><br><td>---</td><td>---</td>",
+    # a table with nothing around it runs on into the next line: a code span there becomes a row
+    "cells-then-code": "<td>a</td><td>b</td><code>q|&lt;img src=x onerror=alert(1)&gt;</code>",
+    "cells-then-kbd": "<div><td>a</td><td>b</td><kbd>|&lt;img src=x onerror=alert(1)&gt;</kbd></div>",
+    "row-then-code": "<div><tr><td>a</td><td>b</td></tr><code>q|&lt;img src=x onerror=alert(1)&gt;</code></div>",
+    "tbody-then-code": "<div><tbody><tr><td>a</td></tr></tbody><code>q|&lt;img src=x onerror=alert(1)&gt;</code></div>",
+    "rule-cells-under-code": "<p>z</p><code>x|&lt;img src=x onerror=alert(1)&gt;</code><br><td>---</td><td>---</td>",
     # a pipe in a code span inside a cell splits the row in strict GFM
     "pipe-in-code-in-cell": "<table><tr><td><code>|&lt;img src=x onerror=alert(1)&gt;</code></td></tr></table>",
     # an inline code span is one line
@@ -141,6 +147,25 @@ def test_hostile_pages_come_out_as_text(name, parser):
         assert not kinds & {"bullet_list_open", "ordered_list_open", "table_open", "fence"}, (name, out)
     if name.startswith(("code", "kbd")):
         assert "javascript" in next(t.content for t in _PARSER.parse(out)[1].children if t.type == "code_inline")
+
+
+def test_cells_in_pre_are_text_and_a_comment_between_cells_keeps_one_row():
+    assert convert("<pre><td>a</td><td>b</td></pre>").strip() == "```\n a | b |\n```"
+    # html.parser keeps the table inside the <pre>: it is text there, with no pipe escaped
+    assert convert("<pre><table><tr><td>a|b</td></tr></table></pre>", parser="html.parser").count("\\") == 0
+    one_row = convert("<table><tr><td>a</td> <!-- c --> <td>b</td></tr></table><p>x</p>")
+    assert one_row.count("\n| a | b |") == 1 or "| a | b |" in one_row
+    stray = convert("<td>a</td> <!-- c --> <td>b</td>")
+    assert "| a | b |" in stray and stray.count("---") == 2  # one header row, two columns
+
+
+def test_wrapping_stray_cells_is_linear():
+    import time
+
+    html = "<div>" + "<td>abc</td><!--c-->" * 20000 + "</div>"
+    start = time.perf_counter()
+    convert(html)
+    assert time.perf_counter() - start < 20  # was 24 s with a per-cell extract (and quadratic)
 
 
 def test_prose_with_dashes_and_pipes_is_not_over_escaped():
