@@ -401,9 +401,7 @@ def _complete_tables(soup) -> None:
         i = 0
         while i < len(kids):
             first = getattr(kids[i], "name", None)
-            if first not in _CELLS + _ROW_PARTS or (
-                first in _ROW_PARTS and in_table
-            ):
+            if first not in _CELLS + _ROW_PARTS or (first in _ROW_PARTS and in_table):
                 parent.append(kids[i])
                 i += 1
                 continue
