@@ -367,6 +367,70 @@ def _has_descendant(el, names) -> bool:
     return any(getattr(d, "name", None) in names for d in el.descendants)
 
 
+_CELLS = ("td", "th")
+_ROW_PARTS = ("tr", "thead", "tbody", "tfoot")
+
+
+def _complete_tables(soup) -> None:
+    """Give every run of stray cells a row, and every run of stray rows a table (in place).
+
+    lxml and ``html.parser`` keep a ``<td>`` outside a ``<tr>`` (and a ``<tr>`` outside a
+    ``<table>``) where it stands. ``markdownify`` writes such a cell as ``text |`` with no
+    leading pipe, so its text opens a line, and a table with nothing around it runs on into
+    the line after it (a code span below it becomes a continuation row, and a pipe in it
+    splits the span). A run of cells becomes ``tr``, and a run of cells or rows with no
+    ``table`` above becomes ``table > tr``, which ``markdownify`` ends with a blank line.
+    Each affected parent is rebuilt once (a per-run ``extract`` rescans the children).
+    Nothing inside ``<pre>`` is touched: it is text there.
+    """
+    parents = {}
+    for el in _tags_under(soup, _CELLS + _ROW_PARTS):
+        parent = el.parent
+        if parent is None or el.find_parent("pre") is not None:
+            continue
+        if el.name in _CELLS and parent.name == "tr":
+            continue
+        if el.name in _ROW_PARTS and el.find_parent("table") is not None:
+            continue
+        parents[id(parent)] = parent
+    for parent in parents.values():
+        in_table = parent.name == "table" or parent.find_parent("table") is not None
+        kids = list(parent.contents)
+        for i in range(len(kids) - 1, -1, -1):
+            kids[i].extract(_self_index=i)
+        i = 0
+        while i < len(kids):
+            first = getattr(kids[i], "name", None)
+            if first not in _CELLS + _ROW_PARTS or (
+                first in _ROW_PARTS and in_table
+            ):
+                parent.append(kids[i])
+                i += 1
+                continue
+            kind = _CELLS if first in _CELLS else _ROW_PARTS
+            run = []
+            while i < len(kids) and (
+                getattr(kids[i], "name", None) in kind
+                or isinstance(kids[i], Comment)
+                or (_is_text(kids[i]) and not kids[i].strip())
+            ):
+                run.append(kids[i])
+                i += 1
+            if first in _CELLS:
+                wrapper = soup.new_tag("tr")
+                for node in run:
+                    wrapper.append(node)
+                if not in_table:
+                    table = soup.new_tag("table")
+                    table.append(wrapper)
+                    wrapper = table
+            else:
+                wrapper = soup.new_tag("table")
+                for node in run:
+                    wrapper.append(node)
+            parent.append(wrapper)
+
+
 #: The tags whose text ``markdownify`` writes as is (its ``_noformat`` set): no escaping inside.
 _NOFORMAT_TAGS = ("pre", "code", "kbd", "samp")
 
@@ -413,6 +477,7 @@ def _prepare_soup(
         for text in _strings_under(el):
             if "\xa0" in text:
                 text.replace_with(text.replace("\xa0", " "))
+    _complete_tables(soup)
     # An inline code span is one line: a ``<br>`` or a block inside it would end the
     # paragraph, leaving what follows outside the backticks.
     for el in _tags_under(soup, _INLINE_CODE_TAGS):
@@ -462,10 +527,15 @@ def _prepare_soup(
         in_cell = {
             id(string)
             for el in _tags_under(soup, ("td", "th"))
+            if el.find_parent("pre") is None  # inside <pre> it is text, not a cell
             for string in _strings_under(el)
         }
         for text in _strings_under(soup):
             if id(text) in noformat:
+                # A pipe inside a code span still ends the cell in strict GFM (cmark-gfm
+                # splits the row before it reads the span), which GFM undoes: ``\|``.
+                if id(text) in in_cell and "|" in text:
+                    text.replace_with(str(text).replace("|", "\\|"))
                 continue
             escaped = text_escape(str(text))
             if not isinstance(escaped, str):
