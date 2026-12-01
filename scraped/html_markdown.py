@@ -72,12 +72,17 @@ _WRAPPER_TAGS = ("div", "span", "section", "article", "main", "font", "center")
 #: Where a line of text may start in the rendered markdown: a marker there (``- ``,
 #: ``1. ``, ``# ``, ``> ``) would turn plain text into a list, heading or quote.
 _LINE_START_CONTAINERS = frozenset(
-    "p div li dd dt blockquote section article main center body".split()
+    "p div li dd dt blockquote section article main center body caption figcaption".split()
 )
 _LINE_START_MARKER_RE = re.compile(r"^(?:[-+*>]|#{1,6}|\d{1,9}[.)])(?=\s|$)")
 #: A whole line that markdown reads as a rule (``---``, ``* * *``, ``___``) or as a setext
-#: underline (``===``, ``---`` under a ``<br>``-separated title).
-_RULE_LINE_RE = re.compile(r"^([-*_=])(?:\s*\1){2,}$")
+#: underline (``=``, ``==``, ``--`` under a ``<br>``-separated title).
+_RULE_LINE_RE = re.compile(r"^(?:[=-]+|([-*_=])(?:\s*\1){2,})$")
+#: A line that opens a fenced code block (``` or ~~~, with an info string): it would swallow
+#: what follows, the next real ``<pre>`` fence included.
+_FENCE_LINE_RE = re.compile(r"^(?:`{3,}|~{3,})")
+#: A GFM table delimiter row (``|---|:--:|``, ``--|--``): it turns the line above into a header.
+_TABLE_DELIMITER_RE = re.compile(r"^[|:\- ]*-[|:\- ]*$")
 
 #: Tags that end a line (and so start a new one): blocks, their parts, ``<br>`` and ``<hr>``.
 _LINE_BREAK_TAGS = frozenset(
@@ -92,6 +97,9 @@ _BLOCK_END_TAGS = _LINE_BREAK_TAGS - {"br"}
 _TRANSPARENT_INLINE_TAGS = frozenset(
     {"span", "font", "label", "small", "abbr", "sub", "sup"}
 )
+
+#: Tags written as an inline code span (backticks) when not inside ``<pre>``.
+_INLINE_CODE_TAGS = ("code", "kbd", "samp")
 
 _BLOCK_TAGS = ("div", "p", "ul", "ol", "dl", "table", "pre", "blockquote", "section")
 _INLINE_TAGS = frozenset(
@@ -178,10 +186,46 @@ def _resolve_markdownify_options(overrides: Mapping) -> dict:
     return {**HTML_TO_MARKDOWN_DEFAULTS, **overrides}
 
 
-def _make_converter(**options):
-    """A ``MarkdownConverter`` whose ``<pre>`` fences outgrow any backticks in the code."""
+#: The characters of ordinary text that can turn into markdown or html: a backslash, ``<``,
+#: ``>``, ``[``, ``]``, ``&`` and a backtick. ``= + ~ | -`` and the like stay as they are
+#: (``escape_misc`` escapes them too, which costs tokens and reads badly): a marker that
+#: opens a list, heading, quote, rule, fence or table row at a line start is escaped by the
+#: line-start pass instead.
+NARROW_TEXT_SPECIALS = "\\<>[]&`"
+_NARROW_TEXT_SPECIALS_RE = re.compile("[" + re.escape(NARROW_TEXT_SPECIALS) + "]")
+
+
+def narrow_text_escape(text: str) -> str:
+    r"""Backslash-escape the characters of text that markdown or html would act on, and no others.
+
+    A ``text_escape`` for :func:`html_to_markdown_str`: it runs on each text node outside
+    ``pre``, ``code``, ``kbd`` and ``samp`` of the tree actually converted, so text that
+    merely *displays* ``<script>`` or ``[x](javascript:..)`` stays literal text.
+
+    >>> narrow_text_escape("a=b + c ~ d | e - f; [x] <b> & `y` \\z")
+    'a=b + c ~ d | e - f; \\[x\\] \\<b\\> \\& \\`y\\` \\\\z'
+    """
+    return _NARROW_TEXT_SPECIALS_RE.sub(r"\\\g<0>", text)
+
+
+def _make_converter(*, text_escape=None, in_converter=True, **options):
+    """A ``MarkdownConverter`` whose ``<pre>`` fences outgrow any backticks in the code.
+
+    ``text_escape`` (``str -> str``) replaces ``escape_misc`` (which then must not be set).
+    With ``in_converter`` the converter applies it to each text node markdownify would
+    escape; without, the caller already did (:func:`_prepare_soup` does, when cleaning).
+    """
+    if text_escape is not None and options.get("escape_misc"):
+        raise ValueError("pass text_escape or escape_misc, not both")
+    hook = text_escape if in_converter else None
 
     class _Converter(MarkdownConverter):
+        def escape(self, text, parent_tags):
+            if hook is None:
+                return super().escape(text, parent_tags)
+            # called only for text outside pre / code / kbd / samp (markdownify's ``_noformat``)
+            return super().escape(hook(text), parent_tags) if text else ""
+
         def convert_pre(self, el, text, *args, **kwargs):
             out = super().convert_pre(el, text, *args, **kwargs)
             longest = max(
@@ -205,7 +249,7 @@ def _parse_html(html: str, parser: str = DFLT_HTML_PARSER):
 def _escape_line_start(text: str) -> str:
     r"""Backslash-escape a list/heading/quote marker at the start of ``text``.
 
-    >>> for t in ("- a", "1. a", "# a", "> a", "a - b", "-1", "---", "* * *", "==="):
+    >>> for t in ("- a", "1. a", "# a", "> a", "a - b", "-1", "---", "* * *", "===", "=", "--"):
     ...     print(_escape_line_start(t))
     \- a
     1\. a
@@ -216,8 +260,22 @@ def _escape_line_start(text: str) -> str:
     \---
     \* * *
     \===
+    \=
+    \--
+    >>> for t in ("~~~", "```js", "|---|:-:|", "a | b", "x ~~~"):
+    ...     print(_escape_line_start(t))
+    \~~~
+    \```js
+    \|---|:-:|
+    a | b
+    x ~~~
     """
-    if _RULE_LINE_RE.match(text.strip()):
+    stripped = text.strip()
+    if (
+        _RULE_LINE_RE.match(stripped)
+        or _FENCE_LINE_RE.match(stripped)
+        or ("-" in stripped and "|" in stripped and _TABLE_DELIMITER_RE.match(stripped))
+    ):
         return f"\\{text}"
     m = _LINE_START_MARKER_RE.match(text)
     if m is None:
@@ -288,14 +346,25 @@ def _has_descendant(el, names) -> bool:
     return any(getattr(d, "name", None) in names for d in el.descendants)
 
 
+#: The tags whose text ``markdownify`` writes as is (its ``_noformat`` set): no escaping inside.
+_NOFORMAT_TAGS = ("pre", "code", "kbd", "samp")
+
+
 def _prepare_soup(
-    soup, *, escape_line_start: bool = True, include_links: bool = True
+    soup,
+    *,
+    escape_line_start: bool = True,
+    include_links: bool = True,
+    text_escape=None,
 ) -> None:
     """Fix the shapes ``markdownify`` renders badly (in place).
 
     ``escape_line_start`` backslash-escapes text that would otherwise open a list, heading
     or quote (the converter's own ``escape_misc`` is off, being too noisy). With
     ``include_links=False`` an ``<a>`` renders as its text alone, so it is transparent.
+    ``text_escape`` (``str -> str``) escapes every text node outside :data:`_NOFORMAT_TAGS`
+    of this very tree (the one that is then converted), before the line-start pass so the
+    two do not escape each other's backslashes.
     """
     for tag in _tags_under(soup, NON_CONTENT_TAGS):
         tag.decompose()
@@ -322,6 +391,18 @@ def _prepare_soup(
         for text in _strings_under(el):
             if "\xa0" in text:
                 text.replace_with(text.replace("\xa0", " "))
+    # An inline code span is one line: a ``<br>`` or a block inside it would end the
+    # paragraph, leaving what follows outside the backticks.
+    for el in _tags_under(soup, _INLINE_CODE_TAGS):
+        if el.find_parent("pre") is not None:
+            continue
+        for inner in _tags_under(el, _BLOCK_END_TAGS | {"br", "td", "th", "caption"}):
+            if inner.name == "br":
+                inner.replace_with(" ")
+            else:
+                inner.insert_before(" ")
+                inner.insert_after(" ")
+                inner.unwrap()
     # Source newlines/indentation are not significant outside <pre>; left in, a
     # line starting with "# " or "- " would turn a paragraph into a heading/list.
     verbatim = {
@@ -350,6 +431,12 @@ def _prepare_soup(
         sub.insert_after(paragraph)
         for node in run:
             paragraph.append(node.extract())
+    if text_escape is not None:
+        for text in _strings_under(soup):
+            if text.find_parent(_NOFORMAT_TAGS) is None:
+                escaped = text_escape(str(text))
+                if escaped != text:
+                    text.replace_with(escaped)
     if escape_line_start:
         _escape_line_starts(soup, verbatim, include_links=include_links)
     # `<a><h2>T</h2></a>` would render as `[## T](url)`: put the link inside.
@@ -363,6 +450,24 @@ def _prepare_soup(
                 heading.append(link)
         if a.find(_HEADING_TAGS) is not None:
             a.unwrap()
+
+
+def _renders_bare(tag, transparent) -> bool:
+    """Whether ``markdownify`` writes ``tag``'s content with nothing around it.
+
+    True for the ``transparent`` tags, for an ``<a>`` without ``href``, and for every tag
+    ``markdownify`` has no converter for (``cite``, ``mark``, ``ins``, ``u``, ``time``,
+    ``header``, ``aside``, ``nav``, ``summary`` ...): the converter table is the source,
+    not a hand-kept list. Text opening such a tag opens the line the tag itself opens.
+    """
+    name = tag.name
+    if name in transparent:
+        return True
+    if name == "a":
+        return not tag.has_attr("href")
+    return not hasattr(MarkdownConverter, f"convert_{name}") and not (
+        name in _HEADING_TAGS or name == "table"
+    )
 
 
 def _opens_a_line(text, *, transparent=_TRANSPARENT_INLINE_TAGS) -> bool:
@@ -390,7 +495,7 @@ def _opens_a_line(text, *, transparent=_TRANSPARENT_INLINE_TAGS) -> bool:
             return False
         if parent.name in _LINE_START_CONTAINERS:
             return True
-        if parent.name not in transparent:
+        if not _renders_bare(parent, transparent):
             return False  # e.g. <b>: the line starts with its ``**``, not with the text
         node = parent
 
@@ -404,9 +509,13 @@ def _escape_line_starts(soup, verbatim: set, *, include_links: bool = True) -> N
         if type(text) is not NavigableString or id(text) in verbatim:
             continue
         stripped = text.lstrip()
-        looks_like_markup = _LINE_START_MARKER_RE.match(
-            stripped
-        ) or _RULE_LINE_RE.match(stripped.rstrip())
+        core = stripped.rstrip()
+        looks_like_markup = (
+            _LINE_START_MARKER_RE.match(stripped)
+            or _RULE_LINE_RE.match(core)
+            or _FENCE_LINE_RE.match(core)
+            or ("-" in core and "|" in core and _TABLE_DELIMITER_RE.match(core))
+        )
         if looks_like_markup and _opens_a_line(text, transparent=transparent):
             lead = text[: len(text) - len(stripped)]
             text.replace_with(lead + _escape_line_start(stripped))
@@ -471,8 +580,12 @@ def _convert_html(
     clean: bool = True,
     include_links: bool = True,
     parser: str = DFLT_HTML_PARSER,
+    text_escape=None,
 ) -> str:
     """Convert one HTML string to Markdown, dropping non-content tags first.
+
+    ``text_escape`` is applied to the soup when ``clean`` (see :func:`_prepare_soup`); an
+    unclean conversion has the converter apply it (:func:`_make_converter`).
 
     With ``clean`` (the default) the soup goes through :func:`_prepare_soup` first,
     and a page nested too deeply for the recursion limit is retried
@@ -484,6 +597,7 @@ def _convert_html(
             soup,
             escape_line_start=not converter.options.get("escape_misc"),
             include_links=include_links,
+            text_escape=text_escape,
         )
         try:
             markdown = converter.convert_soup(soup)
@@ -503,6 +617,7 @@ def html_to_markdown_str(
     ignore_images: bool = False,
     include_links: bool = True,
     parser: str = DFLT_HTML_PARSER,
+    text_escape=None,
     **markdownify_options,
 ) -> str:
     """Convert one HTML document to a clean Markdown string.
@@ -529,6 +644,13 @@ def html_to_markdown_str(
     :param ignore_images: Drop images (default ``False``: kept).
     :param include_links: Keep hyperlinks (``False`` keeps the link text only).
     :param parser: The BeautifulSoup parser (:data:`DFLT_HTML_PARSER`, or ``"lxml"``).
+    :param text_escape: ``str -> str``, how the text of the page is escaped (default
+        ``None``: markdownify's own, i.e. none unless ``escape_misc`` is set). It runs
+        on each text node outside ``pre``, ``code``, ``kbd`` and ``samp`` of the tree
+        actually converted, so what the page merely *displays* (``<script>``,
+        ``[x](javascript:..)``) stays literal text. Use :func:`narrow_text_escape` to
+        escape only ``\\ < > [ ] &`` and the backtick, where ``escape_misc`` would also
+        escape ``= + ~ | -`` in plain prose. Not together with ``escape_misc``.
     :param markdownify_options: ``markdownify.MarkdownConverter`` options
         overriding the defaults. Unknown names raise ``TypeError``.
 
@@ -540,6 +662,8 @@ def html_to_markdown_str(
     '## Usage\\n'
     >>> html_to_markdown_str("<p>a <a href='u'>c</a></p>", include_links=False)
     'a c\\n'
+    >>> html_to_markdown_str("<p>x = [y] &lt;b&gt;</p><pre>[z]</pre>", text_escape=narrow_text_escape)
+    'x = \\\\[y\\\\] \\\\<b\\\\>\\n\\n```\\n[z]\\n```\\n'
     """
     if isinstance(html, bytes):
         html = html.decode()
@@ -551,9 +675,10 @@ def html_to_markdown_str(
         include_links=include_links,
     )
     return _convert_html(
-        _make_converter(**options),
+        _make_converter(text_escape=text_escape, in_converter=not clean, **options),
         html,
         clean=clean,
         include_links=include_links,
         parser=parser,
+        text_escape=text_escape,
     )

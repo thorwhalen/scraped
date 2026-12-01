@@ -305,6 +305,7 @@ def html_to_markdown(
     ignore_images: bool = False,
     include_links: bool = True,
     parser: str = DFLT_HTML_PARSER,
+    text_escape=None,
     **markdownify_options,
 ):
     """
@@ -328,6 +329,8 @@ def html_to_markdown(
     :param ignore_images: Drop images (default ``False``: kept).
     :param include_links: Keep hyperlinks (``False`` keeps the link text only).
     :param parser: The BeautifulSoup parser (:data:`DFLT_HTML_PARSER`, or ``"lxml"``).
+    :param text_escape: ``str -> str`` escaping the text of each page (see
+        :func:`html_to_markdown_str`); default ``None``.
     :param markdownify_options: Options overriding
         :data:`HTML_TO_MARKDOWN_DEFAULTS`, passed to ``markdownify``'s
         ``MarkdownConverter``. Unknown option names raise ``TypeError`` -- in
@@ -361,7 +364,7 @@ def html_to_markdown(
         ignore_images=ignore_images,
         include_links=include_links,
     )
-    converter = _make_converter(**options)
+    converter = _make_converter(text_escape=text_escape, in_converter=not clean, **options)
 
     # Convert HTML contents to Markdown
     def _markdown_contents(html_contents):
@@ -375,6 +378,7 @@ def html_to_markdown(
                     clean=clean,
                     include_links=include_links,
                     parser=parser,
+                    text_escape=text_escape,
                 )
             except UnicodeDecodeError:
                 print(f"Failed to decode HTML content: {html_content[:30]=}")

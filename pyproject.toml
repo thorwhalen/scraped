@@ -47,6 +47,7 @@ dev = [
     "pytest-cov>=4.0",
     "ruff>=0.1.0",
     "pyyaml",  # test_skills reads SKILL.md frontmatter
+    "markdown-it-py",  # test_text_escape parses the markdown back to check its structure
 ]
 docs = [
     "sphinx>=6.0",
