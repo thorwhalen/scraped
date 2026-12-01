@@ -528,7 +528,10 @@ def _separate_markers(soup) -> None:
         for ancestor in pre.find_parents(_MARKED_INLINE):
             ancestor.unwrap()
     for tag in _tags_under(soup, tuple(_SAME_MARKER)):
-        if tag.parent is not None and tag.find_parent(_SAME_MARKER[tag.name]) is not None:
+        if (
+            tag.parent is not None
+            and tag.find_parent(_SAME_MARKER[tag.name]) is not None
+        ):
             tag.unwrap()
     _replace_nodes(
         [
@@ -566,7 +569,9 @@ def _paragraph_after_lists(soup) -> None:
             ):
                 continue
             run = []
-            while i < len(kids) and getattr(kids[i], "name", None) not in _BLOCK_END_TAGS:
+            while (
+                i < len(kids) and getattr(kids[i], "name", None) not in _BLOCK_END_TAGS
+            ):
                 run.append(kids[i])
                 i += 1
             plan.append(("wrap", run))
@@ -580,7 +585,9 @@ def _paragraph_after_lists(soup) -> None:
             else:
                 paragraph = soup.new_tag("p")
                 for node in item:
-                    paragraph.append(node)  # (the plan keeps each node in one place only)
+                    paragraph.append(
+                        node
+                    )  # (the plan keeps each node in one place only)
                 parent.append(paragraph)
 
 
@@ -698,7 +705,10 @@ def _prepare_soup(
         ):  # <textarea> keeps its newlines: every line may open a block
             _replace_texts(
                 [
-                    (text, "\n".join(map(_escape_line_after_lead, str(text).split("\n"))))
+                    (
+                        text,
+                        "\n".join(map(_escape_line_after_lead, str(text).split("\n"))),
+                    )
                     for el in _tags_under(soup, ("textarea",))
                     for text in _strings_under(el)
                 ]
