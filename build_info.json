@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-01T07:37:58Z",
+  "built_at": "2026-12-01T11:42:12Z",
   "package": {
     "name": "scraped",
-    "version": "0.0.32",
+    "version": "0.0.33",
     "display_name": "scraped",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "d4785944a546c3200ffa5e25bc7fdb1f25231c13",
-    "short_commit": "d478594",
+    "commit": "b3662034f91d25d906e63c13c7c48315c1e00784",
+    "short_commit": "b366203",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/scraped",
-    "commit_url": "https://github.com/thorwhalen/scraped/commit/d4785944a546c3200ffa5e25bc7fdb1f25231c13",
+    "commit_url": "https://github.com/thorwhalen/scraped/commit/b3662034f91d25d906e63c13c7c48315c1e00784",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/scraped",
-    "sha": "d4785944a546c3200ffa5e25bc7fdb1f25231c13",
+    "sha": "b3662034f91d25d906e63c13c7c48315c1e00784",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "46599540024",
-    "run_url": "https://github.com/thorwhalen/scraped/actions/runs/46599540024",
+    "run_id": "46638561026",
+    "run_url": "https://github.com/thorwhalen/scraped/actions/runs/46638561026",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,14 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.32",
-    "relation": "same",
+    "latest": "0.0.34",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/scraped && cd scraped\ngit checkout d4785944a546c3200ffa5e25bc7fdb1f25231c13\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/scraped && cd scraped\ngit checkout b3662034f91d25d906e63c13c7c48315c1e00784\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.33) is behind the latest release on PyPI (0.0.34): `pip install scraped` gives newer code than these docs describe."
+    ]
   }
 }
