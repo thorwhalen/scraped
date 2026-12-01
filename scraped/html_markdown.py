@@ -300,11 +300,12 @@ def _only_child(tag):
     if tag.name not in _WRAPPER_TAGS:
         return None
     inline = tag.name in ("span", "font")
-    kids = [
-        c
-        for c in tag.contents
-        if inline or not (type(c) is NavigableString and not c.strip())
-    ]
+    kids = []
+    for c in tag.contents:
+        if inline or not (type(c) is NavigableString and not c.strip()):
+            kids.append(c)
+            if len(kids) > 1:
+                return None  # stop at the second: a wide parent is not scanned once per child
     if len(kids) != 1 or getattr(kids[0], "name", None) is None:
         return None
     if kids[0].name == "pre":
@@ -314,6 +315,46 @@ def _only_child(tag):
     return None
 
 
+def _set_children(parent, children) -> None:
+    """Make ``children`` the content of ``parent``, in one pass (each extract knows its index)."""
+    kids = list(parent.contents)
+    for i in range(len(kids) - 1, -1, -1):
+        kids[i].extract(_self_index=i)
+    for child in children:
+        parent.append(child)
+
+
+def _replace_nodes(pairs) -> None:
+    """Replace many nodes at once: ``(old, new)`` pairs, ``new`` a node or ``None`` (remove).
+
+    ``bs4`` finds a node among its siblings by scanning, so replacing the nodes of one long
+    sibling list one by one is quadratic (a 0.1 MB page of ``[<br>`` took 13 s). Each parent
+    of a replaced node has its children rebuilt once instead.
+    """
+    by_parent: dict[int, tuple] = {}
+    for old, new in pairs:
+        parent = old.parent
+        if parent is not None:
+            by_parent.setdefault(id(parent), (parent, {}))[1][id(old)] = new
+    for parent, mapping in by_parent.values():
+        rebuilt = []
+        for kid in list(parent.contents):
+            if id(kid) in mapping:
+                new = mapping[id(kid)]
+                if isinstance(new, (list, tuple)):  # several nodes in its place
+                    rebuilt.extend(new)
+                elif new is not None:
+                    rebuilt.append(new)
+            else:
+                rebuilt.append(kid)
+        _set_children(parent, rebuilt)
+
+
+def _replace_texts(pairs) -> None:
+    """:func:`_replace_nodes` for text: ``(node, new text)`` pairs."""
+    _replace_nodes([(node, NavigableString(text)) for node, text in pairs])
+
+
 def _unwrap_wrapper_chains(soup) -> None:
     """Replace each chain of containers that only nest (:data:`_WRAPPER_TAGS`) by its innermost element, in place.
 
@@ -321,6 +362,7 @@ def _unwrap_wrapper_chains(soup) -> None:
     holding just one element, renders as that element alone. Each chain is replaced once,
     so a page nested thousands of levels deep of such wrappers costs one step, not one per level.
     """
+    pairs = []
     for head in _tags_under(soup, _WRAPPER_TAGS):
         if head.parent is None or _only_child(head.parent) is head:
             continue  # gone, or inside a chain whose head replaces it
@@ -329,7 +371,8 @@ def _unwrap_wrapper_chains(soup) -> None:
             continue
         while (child := _only_child(inner)) is not None:
             inner = child
-        head.replace_with(inner.extract())
+        pairs.append((head, inner))
+    _replace_nodes(pairs)
 
 
 def _tags_under(el, names, *, with_href: bool = False) -> list:
@@ -429,6 +472,118 @@ def _complete_tables(soup) -> None:
             parent.append(wrapper)
 
 
+#: Inline tags ``markdownify`` writes with a marker around their (trimmed) content.
+_MARKED_INLINE = ("a", "b", "strong", "i", "em", "s", "del", "q", "sub", "sup")
+_SAME_MARKER = {
+    "b": ("b", "strong"),
+    "strong": ("b", "strong"),
+    "i": ("i", "em"),
+    "em": ("i", "em"),
+    "s": ("s", "del"),
+    "del": ("s", "del"),
+}
+
+
+def _ends_with_code(node, transparent=_TRANSPARENT_INLINE_TAGS) -> bool:
+    """Whether the rendered text of ``node`` ends in a code span (looking through bare inline tags)."""
+    while getattr(node, "name", None) is not None:
+        if node.name in _INLINE_CODE_TAGS:
+            return True
+        if node.name not in transparent:
+            return False
+        kids = [k for k in node.contents if not (_is_text(k) and not k.strip())]
+        if not kids or _is_text(kids[-1]):
+            return False
+        node = kids[-1]
+    return False
+
+
+def _follows_code(node, transparent=_TRANSPARENT_INLINE_TAGS) -> bool:
+    """Whether a code span ends right where ``node`` begins, with nothing (not even a space) between."""
+    while node is not None:
+        previous = node.previous_sibling
+        if previous is not None:
+            return getattr(previous, "name", None) is not None and _ends_with_code(
+                previous, transparent
+            )
+        parent = node.parent
+        if parent is None or parent.name not in transparent:
+            return False
+        node = parent
+    return False
+
+
+def _separate_markers(soup) -> None:
+    """Keep the markers ``markdownify`` writes from fusing into something else (in place).
+
+    - A ``<pre>`` inside an inline tag (``b``, ``a``, ``del`` ...): the converter trims the
+      whitespace around inline content, so the marker sticks to the fence (``**```` ``) and
+      the page's code is no longer in a fence. The inline tags around it are unwrapped.
+    - A bold, italic or strike nested in the same kind writes ``~~~~x~~~~`` (a fence
+      opener) or ``****`` (a rule): the inner one is unwrapped.
+    - Two code spans with nothing between them: the closing and the opening backticks
+      join into one longer run and shift both spans. A space goes between.
+    """
+    for pre in _tags_under(soup, ("pre",)):
+        for ancestor in pre.find_parents(_MARKED_INLINE):
+            ancestor.unwrap()
+    for tag in _tags_under(soup, tuple(_SAME_MARKER)):
+        if tag.parent is not None and tag.find_parent(_SAME_MARKER[tag.name]) is not None:
+            tag.unwrap()
+    _replace_nodes(
+        [
+            (code, [NavigableString(" "), code])
+            for code in _tags_under(soup, _INLINE_CODE_TAGS)
+            if code.find_parent("pre") is None and _follows_code(code)
+        ]
+    )
+
+
+def _paragraph_after_lists(soup) -> None:
+    """Inline content right after a list would be glued onto its last item: it becomes a paragraph of its own.
+
+    Each parent holding such a list has its children rebuilt once (one ``insert_after`` and
+    ``extract`` per list is quadratic on a page with thousands of them).
+    """
+    parents = {}
+    for sub in _tags_under(soup, ("ul", "ol", "dl")):
+        if sub.parent is not None:
+            parents[id(sub.parent)] = sub.parent
+    for parent in parents.values():
+        kids = list(parent.contents)
+        plan, i = [], 0  # ("keep", node) or ("wrap", [nodes])
+        while i < len(kids):
+            kid = kids[i]
+            plan.append(("keep", kid))
+            i += 1
+            if getattr(kid, "name", None) not in ("ul", "ol", "dl"):
+                continue
+            first = kids[i] if i < len(kids) else None
+            if (
+                first is None
+                or not first.get_text(strip=True)
+                or getattr(first, "name", None) in _BLOCK_END_TAGS
+            ):
+                continue
+            run = []
+            while i < len(kids) and getattr(kids[i], "name", None) not in _BLOCK_END_TAGS:
+                run.append(kids[i])
+                i += 1
+            plan.append(("wrap", run))
+        if not any(kind == "wrap" for kind, _ in plan):
+            continue
+        for index in range(len(kids) - 1, -1, -1):
+            kids[index].extract(_self_index=index)
+        for kind, item in plan:
+            if kind == "keep":
+                parent.append(item)
+            else:
+                paragraph = soup.new_tag("p")
+                for node in item:
+                    paragraph.append(node)  # (the plan keeps each node in one place only)
+                parent.append(paragraph)
+
+
 #: The tags whose text ``markdownify`` writes as is (its ``_noformat`` set): no escaping inside.
 _NOFORMAT_TAGS = ("pre", "code", "kbd", "samp")
 
@@ -450,8 +605,7 @@ def _prepare_soup(
     of this very tree (the one that is then converted), before the line-start pass so the
     two do not escape each other's backslashes.
     """
-    for tag in _tags_under(soup, NON_CONTENT_TAGS):
-        tag.decompose()
+    _replace_nodes([(tag, None) for tag in _tags_under(soup, NON_CONTENT_TAGS)])
     _unwrap_wrapper_chains(soup)
     # Permalink anchors on headings are noise, not content ("see § 3" is content).
     for a in _tags_under(soup, ("a",), with_href=True):
@@ -464,18 +618,24 @@ def _prepare_soup(
             )
         ):
             a.decompose()
-    # Bare markdown link destinations break on spaces and parentheses.
+    # Bare markdown link destinations break on spaces and parentheses (and a quote, which
+    # some renderers read as the start of a title).
     for a in _tags_under(soup, ("a",), with_href=True):
         a["href"] = re.sub(
-            r"[ ()]", lambda m: f"%{ord(m.group()):02X}", a["href"].strip()
+            r"[ ()'\"]", lambda m: f"%{ord(m.group()):02X}", a["href"].strip()
         )
     # A non-breaking space is not a character of code (it makes pasted code invalid) and
     # would keep a heading from matching the page title: it is a plain space there.
-    for el in _tags_under(soup, ("pre", "textarea") + _HEADING_TAGS):
-        for text in _strings_under(el):
-            if "\xa0" in text:
-                text.replace_with(text.replace("\xa0", " "))
+    _replace_texts(
+        [
+            (text, text.replace("\xa0", " "))
+            for el in _tags_under(soup, ("pre", "textarea") + _HEADING_TAGS)
+            for text in _strings_under(el)
+            if "\xa0" in text
+        ]
+    )
     _complete_tables(soup)
+    _separate_markers(soup)
     # An inline code span is one line: a ``<br>`` or a block inside it would end the
     # paragraph, leaving what follows outside the backticks.
     for el in _tags_under(soup, _INLINE_CODE_TAGS):
@@ -495,27 +655,14 @@ def _prepare_soup(
         for el in _tags_under(soup, ("pre", "textarea"))
         for string in _strings_under(el)
     }
+    collapsed = []
     for text in _strings_under(soup):
         if id(text) not in verbatim:
-            collapsed = _WHITESPACE_RUN_RE.sub(" ", text)
-            if collapsed != text:  # most nodes are already clean: skip the tree surgery
-                text.replace_with(collapsed)
-    # Inline content right after a list would be glued onto its last item: it becomes a
-    # paragraph of its own.
-    for sub in _tags_under(soup, ("ul", "ol", "dl")):
-        sibling = sub.next_sibling
-        if sibling is None or not sibling.get_text(strip=True):
-            continue
-        if getattr(sibling, "name", None) in _BLOCK_END_TAGS:
-            continue
-        run, node = [], sibling
-        while node is not None and getattr(node, "name", None) not in _BLOCK_END_TAGS:
-            run.append(node)
-            node = node.next_sibling
-        paragraph = soup.new_tag("p")
-        sub.insert_after(paragraph)
-        for node in run:
-            paragraph.append(node.extract())
+            one_space = _WHITESPACE_RUN_RE.sub(" ", text)
+            if one_space != text:  # most nodes are already clean: skip the tree surgery
+                collapsed.append((text, one_space))
+    _replace_texts(collapsed)
+    _paragraph_after_lists(soup)
     if text_escape is not None:
         noformat = {
             id(string)
@@ -528,12 +675,13 @@ def _prepare_soup(
             if el.find_parent("pre") is None  # inside <pre> it is text, not a cell
             for string in _strings_under(el)
         }
+        escaped_texts = []
         for text in _strings_under(soup):
             if id(text) in noformat:
                 # A pipe inside a code span still ends the cell in strict GFM (cmark-gfm
                 # splits the row before it reads the span), which GFM undoes: ``\|``.
                 if id(text) in in_cell and "|" in text:
-                    text.replace_with(str(text).replace("|", "\\|"))
+                    escaped_texts.append((text, str(text).replace("|", "\\|")))
                 continue
             escaped = text_escape(str(text))
             if not isinstance(escaped, str):
@@ -543,15 +691,18 @@ def _prepare_soup(
             if id(text) in in_cell:
                 escaped = escaped.replace("|", "\\|")  # a pipe would end the table cell
             if escaped != text:
-                text.replace_with(escaped)
+                escaped_texts.append((text, escaped))
+        _replace_texts(escaped_texts)
         if (
             escape_line_start
         ):  # <textarea> keeps its newlines: every line may open a block
-            for el in _tags_under(soup, ("textarea",)):
-                for text in _strings_under(el):
-                    text.replace_with(
-                        "\n".join(map(_escape_line_after_lead, str(text).split("\n")))
-                    )
+            _replace_texts(
+                [
+                    (text, "\n".join(map(_escape_line_after_lead, str(text).split("\n"))))
+                    for el in _tags_under(soup, ("textarea",))
+                    for text in _strings_under(el)
+                ]
+            )
     if escape_line_start:
         _escape_line_starts(
             soup, verbatim, include_links=include_links, stripped=stripped
@@ -636,6 +787,7 @@ def _escape_line_starts(
         | (frozenset() if include_links else frozenset({"a"}))
         | frozenset(stripped)
     )
+    escaped = []
     for text in _strings_under(soup):
         if id(text) in verbatim:
             continue
@@ -649,7 +801,8 @@ def _escape_line_starts(
         )
         if looks_like_markup and _opens_a_line(text, transparent=transparent):
             lead = text[: len(text) - len(stripped)]
-            text.replace_with(lead + _escape_line_start(stripped))
+            escaped.append((text, lead + _escape_line_start(stripped)))
+    _replace_texts(escaped)  # all at once: replacing them one by one is quadratic
 
 
 def _convert_deep(converter, soup) -> str:
