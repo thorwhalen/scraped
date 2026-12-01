@@ -352,7 +352,9 @@ def _is_text(node) -> bool:
     text, and (``html.parser``) CDATA and processing instructions: every one of them must
     be escaped like the rest, or a page hides live markup there.
     """
-    return isinstance(node, NavigableString) and not isinstance(node, (Comment, Doctype))
+    return isinstance(node, NavigableString) and not isinstance(
+        node, (Comment, Doctype)
+    )
 
 
 def _strings_under(el) -> list:
@@ -474,7 +476,9 @@ def _prepare_soup(
                 escaped = escaped.replace("|", "\\|")  # a pipe would end the table cell
             if escaped != text:
                 text.replace_with(escaped)
-        if escape_line_start:  # <textarea> keeps its newlines: every line may open a block
+        if (
+            escape_line_start
+        ):  # <textarea> keeps its newlines: every line may open a block
             for el in _tags_under(soup, ("textarea",)):
                 for text in _strings_under(el):
                     text.replace_with(
@@ -509,7 +513,9 @@ def _renders_bare(tag, transparent) -> bool:
     if name in transparent:
         return True
     if name == "a":
-        return not (tag.get("href") or "").strip()  # no (or an empty) address: just the text
+        return not (
+            tag.get("href") or ""
+        ).strip()  # no (or an empty) address: just the text
     if name == "video":  # markdownify writes a link only for a video that has a source
         return not (tag.get("src") or tag.find("source"))
     return not hasattr(MarkdownConverter, f"convert_{name}") and not (
@@ -530,9 +536,12 @@ def _opens_a_line(text, *, transparent=_TRANSPARENT_INLINE_TAGS) -> bool:
             elif getattr(sibling, "name", None) is not None:
                 if sibling.name in _LINE_BREAK_TAGS:
                     return True
-                shows_image = "img" not in transparent  # a stripped <img> renders nothing
+                shows_image = (
+                    "img" not in transparent
+                )  # a stripped <img> renders nothing
                 if sibling.get_text(strip=True) or (
-                    shows_image and (sibling.name == "img" or sibling.find("img") is not None)
+                    shows_image
+                    and (sibling.name == "img" or sibling.find("img") is not None)
                 ):
                     return False  # inline content before it on the line
                 # an empty inline tag (``<a id=x></a>``) renders nothing: look further back
