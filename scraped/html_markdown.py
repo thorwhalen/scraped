@@ -195,6 +195,7 @@ def _resolve_markdownify_options(overrides: Mapping) -> dict:
 #: or table row at a line start is escaped by the line-start pass instead.
 NARROW_TEXT_SPECIALS = "\\<>[]&`~"
 _NARROW_TEXT_SPECIALS_RE = re.compile("[" + re.escape(NARROW_TEXT_SPECIALS) + "]")
+_ONLY_EMPHASIS_RE = re.compile(r"[\s*_]*[*_][\s*_]*")
 
 
 def narrow_text_escape(text: str) -> str:
@@ -207,6 +208,10 @@ def narrow_text_escape(text: str) -> str:
     >>> narrow_text_escape("a=b + c | e - f; [x] <b> & `y` ~ \\z")
     'a=b + c | e - f; \\[x\\] \\<b\\> \\& \\`y\\` \\~ \\\\z'
     """
+    if _ONLY_EMPHASIS_RE.fullmatch(text):
+        # text made of nothing but ``*`` and ``_``: next to the converter's own ``**`` or ``*``
+        # markers it would fuse into a rule (``<b>*</b>`` is ``*****``)
+        text = text.replace("*", "\\*").replace("_", "\\_")
     return _NARROW_TEXT_SPECIALS_RE.sub(r"\\\g<0>", text)
 
 
@@ -675,6 +680,18 @@ def _prepare_soup(
                 collapsed.append((text, one_space))
     _replace_texts(collapsed)
     _paragraph_after_lists(soup)
+    # `<a><h2>T</h2></a>` would render as `[## T](url)`: put the link inside. Before the
+    # escaping passes: once the link is unwrapped, the text before its heading opens a line.
+    for a in _tags_under(soup, ("a",), with_href=True):
+        if not _has_descendant(a, _BLOCK_TAGS + _HEADING_TAGS):
+            continue
+        for heading in a.find_all(_HEADING_TAGS):
+            if heading.find("a") is None:
+                link = soup.new_tag("a", href=a["href"])
+                link.extend(list(heading.contents))
+                heading.append(link)
+        if a.find(_HEADING_TAGS) is not None:
+            a.unwrap()
     if text_escape is not None:
         noformat = {
             id(string)
@@ -725,17 +742,6 @@ def _prepare_soup(
         _escape_line_starts(
             soup, verbatim, include_links=include_links, stripped=stripped
         )
-    # `<a><h2>T</h2></a>` would render as `[## T](url)`: put the link inside.
-    for a in _tags_under(soup, ("a",), with_href=True):
-        if not _has_descendant(a, _BLOCK_TAGS + _HEADING_TAGS):
-            continue
-        for heading in a.find_all(_HEADING_TAGS):
-            if heading.find("a") is None:
-                link = soup.new_tag("a", href=a["href"])
-                link.extend(list(heading.contents))
-                heading.append(link)
-        if a.find(_HEADING_TAGS) is not None:
-            a.unwrap()
 
 
 def _renders_bare(tag, transparent) -> bool:

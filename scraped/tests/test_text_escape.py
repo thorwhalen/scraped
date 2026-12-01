@@ -172,6 +172,29 @@ def test_wrapping_stray_cells_is_linear():
     assert time.perf_counter() - start < 20  # was 24 s with a per-cell extract (and quadratic)
 
 
+@pytest.mark.parametrize("parser", ["lxml", "html.parser"])
+@pytest.mark.parametrize(
+    "html",
+    [
+        "<p>a</p><b>*</b>",  # the converter's own ** around a * is a rule
+        "<p>a</p><em><i>*</i></em>",
+        "<p>a</p><strong> * </strong>",
+        "<p>a</p><b>_</b><i>_</i>",
+    ],
+)
+def test_a_lone_marker_between_the_converters_own_markers_is_not_a_rule(html, parser):
+    out = convert(html, parser=parser)
+    assert "hr" not in structure(out), out
+
+
+@pytest.mark.parametrize("parser", ["lxml", "html.parser"])
+def test_text_before_a_heading_in_a_link_does_not_open_a_list_or_heading(parser):
+    one = convert("<a href='http://a/'>- item<h2>T</h2></a>", parser=parser)
+    assert "bullet_list_open" not in structure(one), one
+    two = convert("<p>x</p><a href='http://a/'># y<h2>T</h2></a>", parser=parser)
+    assert sum(t.type == "heading_open" for t in _PARSER.parse(two)) == 1, two  # the h2 only
+
+
 def test_prose_with_dashes_and_pipes_is_not_over_escaped():
     out = convert("<p>a - b | c = d; x --y</p><p>- one</p>")
     assert out.splitlines()[0] == "a - b | c = d; x --y" and "\\- one" in out
