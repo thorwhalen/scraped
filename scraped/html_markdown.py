@@ -542,6 +542,14 @@ def _separate_markers(soup) -> None:
     )
 
 
+def _is_link(node) -> bool:
+    """Whether ``node`` is an ``<a>`` that ``markdownify`` writes as a link (it has an address)."""
+    return (
+        getattr(node, "name", None) == "a"
+        and bool((node.get("href") or "").strip())
+    )
+
+
 def _paragraph_after_lists(soup) -> None:
     """Inline content right after a list would be glued onto its last item: it becomes a paragraph of its own.
 
@@ -697,6 +705,9 @@ def _prepare_soup(
                 )
             if id(text) in in_cell:
                 escaped = escaped.replace("|", "\\|")  # a pipe would end the table cell
+            if escaped.endswith("!") and _is_link(text.next_element):
+                # `!` right before a link is an image: the renderer would fetch its address
+                escaped = escaped[:-1] + "\\!"
             if escaped != text:
                 escaped_texts.append((text, escaped))
         _replace_texts(escaped_texts)

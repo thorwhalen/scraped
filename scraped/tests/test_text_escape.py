@@ -107,6 +107,9 @@ HOSTILE = {
     "text-in-dl": "<dl>- x<dt>a</dt></dl>",
     "after-figcaption": "<figcaption>a</figcaption># x",
     "pipe-in-cell": "<table><tr><th>name</th><th>role</th></tr><tr><td>alice | admin</td><td>user</td></tr></table>",
+    # `!` right before a link makes it an image: the renderer would fetch the link's address
+    "bang-then-link": "<p>wow!<a href='http://a/'>x</a></p>",
+    "bang-then-link-in-mark": "<p>a</p><mark>!<a href='http://a/'>``</a>#</mark>",
     # a cell outside a row opens no line of its own: it is a table cell
     "stray-cell-heading": "<table><td># x</td></table>",
     "stray-cell-list": "<td>- x</td>",
@@ -132,7 +135,8 @@ HOSTILE = {
 def test_hostile_pages_come_out_as_text(name, parser):
     out = convert(HOSTILE[name], parser=parser)
     kinds = structure(out)
-    assert not kinds & _LIVE, (name, parser, out, kinds)
+    live = _LIVE - {"link_open"} if name.startswith("bang") else _LIVE  # (these pages do have a link)
+    assert not kinds & live, (name, parser, out, kinds)
     if name in ("root-list", "textarea-heading", "textarea-nbsp", "video-no-source", "text-in-dl", "after-figcaption", "a-empty-href", "rt-heading"):
         assert not kinds & {"bullet_list_open", "ordered_list_open", "heading_open"}, (name, parser, out)
     if name == "pipe-in-cell":
