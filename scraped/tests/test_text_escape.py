@@ -30,8 +30,8 @@ def structure(markdown):
 
 
 def test_the_narrow_escape_keeps_prose_and_escapes_what_markdown_acts_on():
-    assert narrow_text_escape("a=b + c ~ d | e - f; 1.5") == "a=b + c ~ d | e - f; 1.5"
-    assert narrow_text_escape("[x] <b> & `y` \\z") == "\\[x\\] \\<b\\> \\& \\`y\\` \\\\z"
+    assert narrow_text_escape("a=b + c | e - f; 1.5") == "a=b + c | e - f; 1.5"
+    assert narrow_text_escape("[x] <b> & `y` ~ \\z") == "\\[x\\] \\<b\\> \\& \\`y\\` \\~ \\\\z"
 
 
 def test_the_default_is_unchanged():
@@ -51,9 +51,13 @@ def test_text_escape_and_escape_misc_are_exclusive():
         convert("<p>x</p>", escape_misc=True)
 
 
-@pytest.mark.parametrize("clean", [True, False])
-def test_it_applies_with_and_without_the_cleaning_passes(clean):
-    assert convert("<p>[x] &amp; y</p>", clean=clean).strip() == "\\[x\\] \\& y"
+def test_it_needs_the_cleaning_passes_and_a_function_returning_text():
+    with pytest.raises(ValueError, match="clean=True"):
+        convert("<p>x</p>", clean=False)
+    with pytest.raises(TypeError, match="str -> str"):
+        convert("<p>x</p>", text_escape="no")
+    with pytest.raises(TypeError, match="must return a str"):
+        convert("<p>x</p>", text_escape=lambda text: None)
 
 
 def test_html_to_markdown_takes_it_too():
@@ -82,6 +86,27 @@ HOSTILE = {
     "setext-dashes": "<p>Title<br>--</p>",
     "table-rows": "<p>| a | b |<br>|---|---|<br>| c | d |</p>",
     "table-no-pipes-at-ends": "<p>a | b<br>--|--<br>c | d</p>",
+    # strings bs4 stores as subclasses (ruby text, template content, CDATA) are text too
+    "ruby-text": "<ruby>a<rt>&lt;img src=x onerror=alert(1)&gt;</rt></ruby>",
+    "template": "<template>&lt;img src=x onerror=alert(1)&gt; [a](http://evil)</template>",
+    "cdata": "<p>a<![CDATA[<img src=x onerror=alert(1)>]]></p>",
+    "rt-heading": "<ruby>a<rt>x\n# y</rt></ruby>",
+    # the start of the document is the start of a line, and a ~~~ cannot be put together from pieces
+    "root-tildes": "~~~<pre>~~~\n&lt;img src=x onerror=alert(1)&gt;\n</pre>",
+    "root-list": "- x",
+    "split-tildes": "<p>~<span>~~</span></p><pre>~~~\n&lt;img src=x onerror=alert(1)&gt;\n</pre>",
+    "del-tildes": "<p>a</p><p><del>~x</del></p><pre>~~~\n&lt;img src=x onerror=alert(1)&gt;\n</pre>",
+    "textarea-fence": "<textarea>x\n~~~\n</textarea><pre>~~~\n&lt;img src=x onerror=alert(1)&gt;\n</pre>",
+    "textarea-heading": "<textarea>x\n# y\n- z</textarea>",
+    "textarea-nbsp": "<p>a<textarea>b\n\xa0- x</textarea></p>",
+    "video-no-source": "<video># x</video>",
+    # tags whose content markdownify writes bare, and stray text in lists and tables
+    "a-empty-href": '<p>x</p><a href=""># Owned</a>',
+    "a-blank-href": '<p>x</p><a href=" ">~~~</a><pre>~~~\n&lt;img src=x onerror=alert(1)&gt;\n</pre>',
+    "text-in-ul": "<ul>~~~<li>a</li></ul><pre>~~~\n&lt;img src=x onerror=alert(1)&gt;\n</pre>",
+    "text-in-dl": "<dl>- x<dt>a</dt></dl>",
+    "after-figcaption": "<figcaption>a</figcaption># x",
+    "pipe-in-cell": "<table><tr><th>name</th><th>role</th></tr><tr><td>alice | admin</td><td>user</td></tr></table>",
     # an inline code span is one line
     "code-two-brs": "<p><code>a<br><br>[x](javascript:alert(1))</code></p>",
     "code-div": "<code>a<div>[x](javascript:alert(1))</div></code>",
@@ -89,11 +114,16 @@ HOSTILE = {
 }
 
 
+@pytest.mark.parametrize("parser", ["lxml", "html.parser"])
 @pytest.mark.parametrize("name", sorted(HOSTILE))
-def test_hostile_pages_come_out_as_text(name):
-    out = convert(HOSTILE[name])
+def test_hostile_pages_come_out_as_text(name, parser):
+    out = convert(HOSTILE[name], parser=parser)
     kinds = structure(out)
-    assert not kinds & _LIVE, (name, out, kinds)
+    assert not kinds & _LIVE, (name, parser, out, kinds)
+    if name in ("root-list", "textarea-heading", "textarea-nbsp", "video-no-source", "text-in-dl", "after-figcaption", "a-empty-href", "rt-heading"):
+        assert not kinds & {"bullet_list_open", "ordered_list_open", "heading_open"}, (name, parser, out)
+    if name == "pipe-in-cell":
+        assert "alice \\| admin" in out
     # no heading, rule or link made of what the page only displayed; fences and code spans
     # are allowed only where the page itself had a <pre> / <code>
     if name.startswith(("bare", "a-without", "setext", "table")):

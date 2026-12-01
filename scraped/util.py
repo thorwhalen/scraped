@@ -247,6 +247,7 @@ from scraped.html_markdown import (  # noqa: F401 (re-exported)
     DFLT_HTML_PARSER,
     HTML_TO_MARKDOWN_DEFAULTS,
     NON_CONTENT_TAGS,
+    _check_text_escape,
     _collapse_blank_runs,
     _convert_html,
     _make_converter,
@@ -364,7 +365,8 @@ def html_to_markdown(
         ignore_images=ignore_images,
         include_links=include_links,
     )
-    converter = _make_converter(text_escape=text_escape, in_converter=not clean, **options)
+    _check_text_escape(text_escape, options, clean)
+    converter = _make_converter(**options)
 
     # Convert HTML contents to Markdown
     def _markdown_contents(html_contents):
