@@ -413,6 +413,21 @@ def _prepare_soup(
         for text in _strings_under(el):
             if "\xa0" in text:
                 text.replace_with(text.replace("\xa0", " "))
+    # A cell outside a row (lxml keeps it where it stands) is written ` text |` with no
+    # leading pipe, so its text would open a line: give each run of such cells a row.
+    for cell in _tags_under(soup, ("td", "th")):
+        if cell.parent is None or cell.parent.name == "tr":
+            continue
+        row = soup.new_tag("tr")
+        cell.insert_before(row)
+        node = cell
+        while node is not None and (
+            getattr(node, "name", None) in ("td", "th")
+            or (_is_text(node) and not node.strip())
+        ):
+            following = node.next_sibling
+            row.append(node.extract())
+            node = following
     # An inline code span is one line: a ``<br>`` or a block inside it would end the
     # paragraph, leaving what follows outside the backticks.
     for el in _tags_under(soup, _INLINE_CODE_TAGS):
@@ -466,6 +481,10 @@ def _prepare_soup(
         }
         for text in _strings_under(soup):
             if id(text) in noformat:
+                # A pipe inside a code span still ends the cell in strict GFM (cmark-gfm
+                # splits the row before it reads the span), which GFM undoes: ``\|``.
+                if id(text) in in_cell and "|" in text:
+                    text.replace_with(str(text).replace("|", "\\|"))
                 continue
             escaped = text_escape(str(text))
             if not isinstance(escaped, str):

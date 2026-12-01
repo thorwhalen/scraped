@@ -107,6 +107,13 @@ HOSTILE = {
     "text-in-dl": "<dl>- x<dt>a</dt></dl>",
     "after-figcaption": "<figcaption>a</figcaption># x",
     "pipe-in-cell": "<table><tr><th>name</th><th>role</th></tr><tr><td>alice | admin</td><td>user</td></tr></table>",
+    # a cell outside a row opens no line of its own: it is a table cell
+    "stray-cell-heading": "<table><td># x</td></table>",
+    "stray-cell-list": "<td>- x</td>",
+    "stray-header-cell": "<th># x</th>",
+    "stray-cells-rule": "<td>a</td><td>b</td><br><td>---</td><td>---</td>",
+    # a pipe in a code span inside a cell splits the row in strict GFM
+    "pipe-in-code-in-cell": "<table><tr><td><code>|&lt;img src=x onerror=alert(1)&gt;</code></td></tr></table>",
     # an inline code span is one line
     "code-two-brs": "<p><code>a<br><br>[x](javascript:alert(1))</code></p>",
     "code-div": "<code>a<div>[x](javascript:alert(1))</div></code>",
@@ -124,6 +131,10 @@ def test_hostile_pages_come_out_as_text(name, parser):
         assert not kinds & {"bullet_list_open", "ordered_list_open", "heading_open"}, (name, parser, out)
     if name == "pipe-in-cell":
         assert "alice \\| admin" in out
+    if name.startswith("stray-"):
+        assert not kinds & {"bullet_list_open", "ordered_list_open", "heading_open", "hr"}, (name, parser, out)
+    if name == "pipe-in-code-in-cell":
+        assert "`\\|<img" in out  # the pipe is escaped inside the code span: GFM reads it back as a pipe
     # no heading, rule or link made of what the page only displayed; fences and code spans
     # are allowed only where the page itself had a <pre> / <code>
     if name.startswith(("bare", "a-without", "setext", "table")):
