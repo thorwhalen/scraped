@@ -544,10 +544,7 @@ def _separate_markers(soup) -> None:
 
 def _is_link(node) -> bool:
     """Whether ``node`` is an ``<a>`` that ``markdownify`` writes as a link (it has an address)."""
-    return (
-        getattr(node, "name", None) == "a"
-        and bool((node.get("href") or "").strip())
-    )
+    return getattr(node, "name", None) == "a" and bool((node.get("href") or "").strip())
 
 
 def _paragraph_after_lists(soup) -> None:
