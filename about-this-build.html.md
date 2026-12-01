@@ -2,18 +2,18 @@
 
 # About this build
 
-This documentation was built on **2026-11-23 02:56 UTC** from commit <a href="https://github.com/thorwhalen/scraped/commit/bf5ebd066e6533a569ce94042646e93424223f80"><code>bf5ebd0</code></a> on branch <code>main</code>, for **scraped 0.0.30** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-01 06:53 UTC** from commit <a href="https://github.com/thorwhalen/scraped/commit/c779a6bad5394ca00e1eac1332365222dba86728"><code>c779a6b</code></a> on branch <code>main</code>, for **scraped 0.0.31** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.30) is behind the latest release on PyPI (0.0.31): `pip install scraped` gives newer code than these docs describe.
+- The documented version (0.0.31) is behind the latest release on PyPI (0.0.32): `pip install scraped` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/scraped/commit/bf5ebd066e6533a569ce94042646e93424223f80"><code>bf5ebd066e6533a569ce94042646e93424223f80</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/scraped/commit/c779a6bad5394ca00e1eac1332365222dba86728"><code>c779a6bad5394ca00e1eac1332365222dba86728</code></a> |
 | Branch              | <code>main</code>                                                                                                                                         |
 | Tags at this commit | none                                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                     |
@@ -24,15 +24,15 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/scraped</code>                                                            |
-| Run          | <a href="https://github.com/thorwhalen/scraped/actions/runs/45102762585">45102762585</a>   |
+| Run          | <a href="https://github.com/thorwhalen/scraped/actions/runs/46593592406">46593592406</a>   |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>bf5ebd066e6533a569ce94042646e93424223f80</code> (in the history of the built commit) |
+| Event commit | <code>c779a6bad5394ca00e1eac1332365222dba86728</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.23  |
+| epythet  | 0.2.25  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -51,14 +51,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/scraped/0.0.31/">0.0.31</a>, newer than the documented version (0.0.30).
+Latest release: <a href="https://pypi.org/project/scraped/0.0.32/">0.0.32</a>, newer than the documented version (0.0.31).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/scraped && cd scraped
-git checkout bf5ebd066e6533a569ce94042646e93424223f80
-pip install "epythet==0.2.23"
+git checkout c779a6bad5394ca00e1eac1332365222dba86728
+pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
