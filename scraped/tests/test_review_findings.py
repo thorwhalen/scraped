@@ -30,12 +30,23 @@ def test_markup_the_converter_writes_cannot_free_page_text(html, parser):
         assert not any(p in shown.replace("&lt;", "") for p in LIVE), (md, shown)
 
 
-@pytest.mark.parametrize("html", [
-    "<p>" + "[<br>" * 20000 + "</p>",
-    "<div>" + "<div><div><p>x</p></div></div>" * 20000 + "</div>",
-    "<ul><li>a</li></ul>text" * 20000,
+@pytest.mark.parametrize("shape", [
+    lambda n: "<p>" + "[<br>" * n + "</p>",
+    lambda n: "<div>" + "<div><div><p>x</p></div></div>" * n + "</div>",
+    lambda n: "<ul><li>a</li></ul>text" * n,
 ])
-def test_many_siblings_convert_in_linear_time(html):
-    t = time.perf_counter()
-    _md(html, "lxml")
-    assert time.perf_counter() - t < 5
+def test_many_siblings_convert_in_linear_time(shape):
+    """Four times the page must cost about four times, not sixteen (quadratic): a ratio, so a slow runner cannot fail it."""
+
+    def seconds(n):
+        best = None
+        for _ in range(2):
+            html = shape(n)
+            t = time.perf_counter()
+            _md(html, "lxml")
+            took = time.perf_counter() - t
+            best = took if best is None else min(best, took)
+        return best
+
+    small, large = seconds(4000), seconds(16000)
+    assert large < 9 * max(small, 0.05), (small, large)  # linear ~4x, quadratic ~16x
