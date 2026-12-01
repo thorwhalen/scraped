@@ -1,0 +1,137 @@
+"""The ``text_escape`` seam of :func:`scraped.html_markdown.html_to_markdown_str`, and the
+line-start gaps a narrow escape (no ``escape_misc``) must not leave (thorwhalen/scraped#41).
+
+The checks that matter parse the markdown back with a CommonMark parser and look at the
+*structure*: text that merely displays ``<script>`` or ``[x](javascript:..)`` must come out
+as text, never as raw html, a link, a heading, a list, a rule or a fenced block it did not
+come with.
+"""
+
+import pytest
+
+from scraped.html_markdown import html_to_markdown_str, narrow_text_escape
+
+lxml = pytest.importorskip("lxml")
+markdown_it = pytest.importorskip("markdown_it")
+
+_PARSER = markdown_it.MarkdownIt("commonmark", {"html": True}).enable("table")
+_LIVE = {"html_block", "html_inline", "link_open", "image", "heading_open", "hr"}
+
+
+def convert(html, **kwargs):
+    kwargs.setdefault("parser", "lxml")
+    kwargs.setdefault("text_escape", narrow_text_escape)
+    return html_to_markdown_str(html, **kwargs)
+
+
+def structure(markdown):
+    """The set of token types of the rendered markdown, inline ones included."""
+    return {c.type for t in _PARSER.parse(markdown) for c in [t, *(t.children or [])]}
+
+
+def test_the_narrow_escape_keeps_prose_and_escapes_what_markdown_acts_on():
+    assert narrow_text_escape("a=b + c | e - f; 1.5") == "a=b + c | e - f; 1.5"
+    assert narrow_text_escape("[x] <b> & `y` ~ \\z") == "\\[x\\] \\<b\\> \\& \\`y\\` \\~ \\\\z"
+
+
+def test_the_default_is_unchanged():
+    html = "<p>a=b [x] &lt;b&gt;</p>"
+    assert html_to_markdown_str(html) == "a=b [x] <b>\n"
+    assert convert(html) == "a=b \\[x\\] \\<b\\>\n"
+    assert html_to_markdown_str(html, escape_misc=True) != convert(html)
+
+
+def test_code_and_pre_text_stay_verbatim():
+    out = convert("<p><code>a[1]&lt;b</code> <kbd>[x]</kbd></p><pre>x[0]\n&lt;y&gt;</pre>")
+    assert "`a[1]<b`" in out and "`[x]`" in out and "x[0]\n<y>" in out and "\\" not in out
+
+
+def test_text_escape_and_escape_misc_are_exclusive():
+    with pytest.raises(ValueError, match="not both"):
+        convert("<p>x</p>", escape_misc=True)
+
+
+def test_it_needs_the_cleaning_passes_and_a_function_returning_text():
+    with pytest.raises(ValueError, match="clean=True"):
+        convert("<p>x</p>", clean=False)
+    with pytest.raises(TypeError, match="str -> str"):
+        convert("<p>x</p>", text_escape="no")
+    with pytest.raises(TypeError, match="must return a str"):
+        convert("<p>x</p>", text_escape=lambda text: None)
+
+
+def test_html_to_markdown_takes_it_too():
+    from scraped.util import html_to_markdown
+
+    assert html_to_markdown("<p>[x]</p>", text_escape=narrow_text_escape).strip() == "\\[x\\]"
+
+
+# Each case: html a hostile page could hold, and what its markdown must not contain.
+HOSTILE = {
+    # lxml closes <pre> at a list, table or definition: the escape works on the tree converted
+    "pre-closed-by-list": "<pre><ul><li>&lt;img src=x onerror=alert(1)&gt;</li></ul></pre>",
+    "pre-closed-by-table": "<pre><table><tr><td>&lt;script&gt;alert(1)&lt;/script&gt;</td></tr></table></pre>",
+    "pre-closed-by-dl": "<pre><dl><dd>[x](javascript:alert(1))</dd></dl></pre>",
+    # a ~~~ line opens a fence that swallows the next real fence's opening
+    "tilde-fence": "<p>~~~</p><pre>~~~\n&lt;img src=x onerror=alert(1)&gt;\n[x](javascript:alert(1))\n</pre>",
+    "backtick-fence": "<p>```js</p><pre>```\n&lt;img src=x onerror=alert(1)&gt;\n</pre>",
+    # tags markdownify writes as bare text: the marker opens the line
+    "bare-cite": "<p>x</p><cite>- item</cite>",
+    "bare-header": "<header>1. step</header>",
+    "bare-time": "<p>x</p><time>---</time>",
+    "bare-aside": "<p>x</p><aside># Owned</aside>",
+    "a-without-href": "<p>x</p><a># Owned</a>",
+    # setext headings and table delimiter rows
+    "setext-equals": "<p>Title<br>=</p>",
+    "setext-dashes": "<p>Title<br>--</p>",
+    "table-rows": "<p>| a | b |<br>|---|---|<br>| c | d |</p>",
+    "table-no-pipes-at-ends": "<p>a | b<br>--|--<br>c | d</p>",
+    # strings bs4 stores as subclasses (ruby text, template content, CDATA) are text too
+    "ruby-text": "<ruby>a<rt>&lt;img src=x onerror=alert(1)&gt;</rt></ruby>",
+    "template": "<template>&lt;img src=x onerror=alert(1)&gt; [a](http://evil)</template>",
+    "cdata": "<p>a<![CDATA[<img src=x onerror=alert(1)>]]></p>",
+    "rt-heading": "<ruby>a<rt>x\n# y</rt></ruby>",
+    # the start of the document is the start of a line, and a ~~~ cannot be put together from pieces
+    "root-tildes": "~~~<pre>~~~\n&lt;img src=x onerror=alert(1)&gt;\n</pre>",
+    "root-list": "- x",
+    "split-tildes": "<p>~<span>~~</span></p><pre>~~~\n&lt;img src=x onerror=alert(1)&gt;\n</pre>",
+    "del-tildes": "<p>a</p><p><del>~x</del></p><pre>~~~\n&lt;img src=x onerror=alert(1)&gt;\n</pre>",
+    "textarea-fence": "<textarea>x\n~~~\n</textarea><pre>~~~\n&lt;img src=x onerror=alert(1)&gt;\n</pre>",
+    "textarea-heading": "<textarea>x\n# y\n- z</textarea>",
+    "textarea-nbsp": "<p>a<textarea>b\n\xa0- x</textarea></p>",
+    "video-no-source": "<video># x</video>",
+    # tags whose content markdownify writes bare, and stray text in lists and tables
+    "a-empty-href": '<p>x</p><a href=""># Owned</a>',
+    "a-blank-href": '<p>x</p><a href=" ">~~~</a><pre>~~~\n&lt;img src=x onerror=alert(1)&gt;\n</pre>',
+    "text-in-ul": "<ul>~~~<li>a</li></ul><pre>~~~\n&lt;img src=x onerror=alert(1)&gt;\n</pre>",
+    "text-in-dl": "<dl>- x<dt>a</dt></dl>",
+    "after-figcaption": "<figcaption>a</figcaption># x",
+    "pipe-in-cell": "<table><tr><th>name</th><th>role</th></tr><tr><td>alice | admin</td><td>user</td></tr></table>",
+    # an inline code span is one line
+    "code-two-brs": "<p><code>a<br><br>[x](javascript:alert(1))</code></p>",
+    "code-div": "<code>a<div>[x](javascript:alert(1))</div></code>",
+    "kbd-p": "<kbd>a<p>[x](javascript:alert(1))</p></kbd>",
+}
+
+
+@pytest.mark.parametrize("parser", ["lxml", "html.parser"])
+@pytest.mark.parametrize("name", sorted(HOSTILE))
+def test_hostile_pages_come_out_as_text(name, parser):
+    out = convert(HOSTILE[name], parser=parser)
+    kinds = structure(out)
+    assert not kinds & _LIVE, (name, parser, out, kinds)
+    if name in ("root-list", "textarea-heading", "textarea-nbsp", "video-no-source", "text-in-dl", "after-figcaption", "a-empty-href", "rt-heading"):
+        assert not kinds & {"bullet_list_open", "ordered_list_open", "heading_open"}, (name, parser, out)
+    if name == "pipe-in-cell":
+        assert "alice \\| admin" in out
+    # no heading, rule or link made of what the page only displayed; fences and code spans
+    # are allowed only where the page itself had a <pre> / <code>
+    if name.startswith(("bare", "a-without", "setext", "table")):
+        assert not kinds & {"bullet_list_open", "ordered_list_open", "table_open", "fence"}, (name, out)
+    if name.startswith(("code", "kbd")):
+        assert "javascript" in next(t.content for t in _PARSER.parse(out)[1].children if t.type == "code_inline")
+
+
+def test_prose_with_dashes_and_pipes_is_not_over_escaped():
+    out = convert("<p>a - b | c = d; x --y</p><p>- one</p>")
+    assert out.splitlines()[0] == "a - b | c = d; x --y" and "\\- one" in out

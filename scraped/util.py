@@ -247,6 +247,7 @@ from scraped.html_markdown import (  # noqa: F401 (re-exported)
     DFLT_HTML_PARSER,
     HTML_TO_MARKDOWN_DEFAULTS,
     NON_CONTENT_TAGS,
+    _check_text_escape,
     _collapse_blank_runs,
     _convert_html,
     _make_converter,
@@ -305,6 +306,7 @@ def html_to_markdown(
     ignore_images: bool = False,
     include_links: bool = True,
     parser: str = DFLT_HTML_PARSER,
+    text_escape=None,
     **markdownify_options,
 ):
     """
@@ -328,6 +330,8 @@ def html_to_markdown(
     :param ignore_images: Drop images (default ``False``: kept).
     :param include_links: Keep hyperlinks (``False`` keeps the link text only).
     :param parser: The BeautifulSoup parser (:data:`DFLT_HTML_PARSER`, or ``"lxml"``).
+    :param text_escape: ``str -> str`` escaping the text of each page (see
+        :func:`html_to_markdown_str`); default ``None``.
     :param markdownify_options: Options overriding
         :data:`HTML_TO_MARKDOWN_DEFAULTS`, passed to ``markdownify``'s
         ``MarkdownConverter``. Unknown option names raise ``TypeError`` -- in
@@ -361,6 +365,7 @@ def html_to_markdown(
         ignore_images=ignore_images,
         include_links=include_links,
     )
+    _check_text_escape(text_escape, options, clean)
     converter = _make_converter(**options)
 
     # Convert HTML contents to Markdown
@@ -375,6 +380,7 @@ def html_to_markdown(
                     clean=clean,
                     include_links=include_links,
                     parser=parser,
+                    text_escape=text_escape,
                 )
             except UnicodeDecodeError:
                 print(f"Failed to decode HTML content: {html_content[:30]=}")
