@@ -211,7 +211,9 @@ def narrow_text_escape(text: str) -> str:
     if _ONLY_EMPHASIS_RE.fullmatch(text):
         # text made of nothing but ``*`` and ``_``: next to the converter's own ``**`` or ``*``
         # markers it would fuse into a rule (``<b>*</b>`` is ``*****``)
-        text = text.replace("*", "\\*").replace("_", "\\_")
+        # only whitespace, ``*`` and ``_`` here: return now, or the specials pass below
+        # would escape the backslashes just written
+        return text.replace("*", "\\*").replace("_", "\\_")
     return _NARROW_TEXT_SPECIALS_RE.sub(r"\\\g<0>", text)
 
 

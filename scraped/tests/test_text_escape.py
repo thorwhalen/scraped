@@ -198,3 +198,17 @@ def test_text_before_a_heading_in_a_link_does_not_open_a_list_or_heading(parser)
 def test_prose_with_dashes_and_pipes_is_not_over_escaped():
     out = convert("<p>a - b | c = d; x --y</p><p>- one</p>")
     assert out.splitlines()[0] == "a - b | c = d; x --y" and "\\- one" in out
+
+
+def test_an_emphasis_only_text_is_escaped_once():
+    # regression (scraped#49): the specials pass used to escape the backslash just written
+    assert narrow_text_escape("*") == "\\*"
+    assert narrow_text_escape("_") == "\\_"
+    assert narrow_text_escape(" * _ ") == " \\* \\_ "
+
+
+def test_a_lone_star_between_bold_runs_renders_without_a_stray_backslash():
+    md = convert("<p><b>a</b>*<b>b</b></p>")
+    assert "\\\\" not in md
+    assert "*" in md
+    assert "em" not in {c for c in structure(md)}
