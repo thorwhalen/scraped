@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-01T12:57:46Z",
+  "built_at": "2026-12-06T16:13:40Z",
   "package": {
     "name": "scraped",
-    "version": "0.0.35",
+    "version": "0.0.36",
     "display_name": "scraped",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "f128dee14ce2b5dbe177dbdb242361845077b887",
-    "short_commit": "f128dee",
+    "commit": "da01ba1303f393c354f375953067804e55b0be4c",
+    "short_commit": "da01ba1",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/scraped",
-    "commit_url": "https://github.com/thorwhalen/scraped/commit/f128dee14ce2b5dbe177dbdb242361845077b887",
+    "commit_url": "https://github.com/thorwhalen/scraped/commit/da01ba1303f393c354f375953067804e55b0be4c",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/scraped",
-    "sha": "f128dee14ce2b5dbe177dbdb242361845077b887",
+    "sha": "da01ba1303f393c354f375953067804e55b0be4c",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "46650784830",
-    "run_url": "https://github.com/thorwhalen/scraped/actions/runs/46650784830",
+    "run_id": "47671370059",
+    "run_url": "https://github.com/thorwhalen/scraped/actions/runs/47671370059",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.25",
+    "epythet": "0.2.26",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -60,14 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.35",
-    "relation": "same",
+    "latest": "0.0.37",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/scraped && cd scraped\ngit checkout f128dee14ce2b5dbe177dbdb242361845077b887\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/scraped && cd scraped\ngit checkout da01ba1303f393c354f375953067804e55b0be4c\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.36) is behind the latest release on PyPI (0.0.37): `pip install scraped` gives newer code than these docs describe."
+    ]
   }
 }
