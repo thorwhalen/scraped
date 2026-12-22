@@ -68,8 +68,7 @@ def test_the_default_files_live_outside_the_package(tmp_path, monkeypatch):
     monkeypatch.delenv("SCRAPED_SITE_PATTERNS_DIR")
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg"))
-    # config2py answers with an app's config folder when only that one exists, and CI
-    # runners set XDG_CONFIG_HOME outside HOME
+    # CI runners set XDG_CONFIG_HOME outside HOME
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg-config"))
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "localappdata"))  # Windows
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
@@ -158,5 +157,28 @@ def test_a_local_file_left_beside_the_skill_is_flagged(tmp_path, monkeypatch):
     monkeypatch.setattr(site_patterns, "seed_path", lambda: legacy.with_name("site-patterns.md"))
     monkeypatch.setenv("SCRAPED_SITE_PATTERNS_DIR", str(tmp_path / "user"))
     site_patterns._warn_if_legacy_local.cache_clear()
+    with pytest.warns(UserWarning, match="no longer read"):
+        recall("x.com", seed="")
+
+
+def test_patterns_go_to_the_data_folder_even_with_config_data(tmp_path, monkeypatch):
+    from scraped.acquire import site_patterns
+
+    monkeypatch.delenv("SCRAPED_SITE_PATTERNS_DIR", raising=False)
+    for name in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "APPDATA", "LOCALAPPDATA"):
+        monkeypatch.setenv(name, str(tmp_path / name))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    from config2py import get_app_config_folder
+
+    config = Path(get_app_config_folder("scraped", ensure_exists=False))
+    (config / "data").mkdir(parents=True)
+    (config / "data" / "page.html").write_text("x")
+    old = config / "site-patterns" / "site-patterns.local.md"
+    old.parent.mkdir()
+    old.write_text("")
+
+    public, local = default_paths()
+    assert config not in public.parents and local.parent == public.parent
+    site_patterns._warn_if_left_in_config.cache_clear()
     with pytest.warns(UserWarning, match="no longer read"):
         recall("x.com", seed="")

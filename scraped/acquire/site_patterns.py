@@ -224,9 +224,33 @@ def default_paths() -> tuple[Path, Path]:
     if not folder:
         from config2py import get_app_data_folder
 
-        folder = Path(get_app_data_folder("scraped")) / SITE_PATTERNS_SUBDIR
+        # no fallback: scraped.util makes <config>/scraped/data, which would
+        # otherwise pass for data left there by an old config2py
+        data = get_app_data_folder("scraped", legacy_fallback=False)
+        folder = Path(data) / SITE_PATTERNS_SUBDIR
     folder = Path(folder).expanduser()
     return folder / SITE_PATTERNS_NAME, folder / LOCAL_SITE_PATTERNS_NAME
+
+
+@lru_cache(maxsize=1)
+def _warn_if_left_in_config(public: Path, local: Path) -> None:
+    """Warn once per file still in the config folder, where scraped < 0.0.40 could
+    write it."""
+    if os.environ.get(SITE_PATTERNS_DIR_ENVVAR):
+        return
+    from config2py import get_app_config_folder
+
+    old = Path(get_app_config_folder("scraped", ensure_exists=False))
+    for new in (public, local):
+        left = old / SITE_PATTERNS_SUBDIR / new.name
+        if left.is_file() and left != new:
+            todo = (
+                "merge it (then delete it) into" if new.is_file() else "move it to"
+            )
+            warnings.warn(
+                f"{left} is no longer read; {todo} {new} to keep its patterns",
+                stacklevel=3,
+            )
 
 
 @lru_cache(maxsize=1)
@@ -313,6 +337,7 @@ def recall(
         else None
     )
     public_entry = read_patterns(public).get(host)
+    _warn_if_left_in_config(dflt_public, dflt_local)
     if local is None:
         _warn_if_legacy_local(dflt_local)
     local_entry = read_patterns(local or dflt_local).get(host)
@@ -346,6 +371,7 @@ def remember(
     pass ``public=seed_path()`` to commit a public pattern back to the package.
     """
     dflt_public, dflt_local = default_paths()
+    _warn_if_left_in_config(dflt_public, dflt_local)
     if private is False and is_private(pattern):
         secrets = secret_fields(pattern)
         why = (
