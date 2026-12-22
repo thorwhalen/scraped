@@ -278,12 +278,29 @@ def _touches_marker(text, side: str, *, include_links: bool = True) -> Optional[
         if is_marked(node):
             # Against a letter outside (``<b>Price*</b>s``) an escaped run would stop
             # the closing marker from closing: leave the text as it is.
-            outside = getattr(node, f"{side}_sibling")
-            if outside is not None:
-                chars = str(outside.get_text() if isinstance(outside, Tag) else outside)
-                if chars[:1].isalnum() if side == "next" else chars[-1:].isalnum():
-                    return None
+            if _meets_letter(node, side, include_links=include_links):
+                return None
             return "parent"
+
+
+def _meets_letter(tag, side: str, *, include_links: bool = True) -> bool:
+    """Whether a letter or digit follows ``tag``'s markers on ``side``.
+
+    Climbs out of enclosing tags and passes over siblings that render nothing. A link
+    ends the climb: its brackets already separate what is inside from what is outside.
+    """
+    node = tag
+    while node is not None and node.name not in _MARKER_BARRIERS:
+        if include_links and node.name == "a" and _is_link(node):
+            return False
+        sibling = getattr(node, f"{side}_sibling")
+        while sibling is not None and _renders_nothing(sibling):
+            sibling = getattr(sibling, f"{side}_sibling")
+        if sibling is not None:
+            chars = str(sibling.get_text() if isinstance(sibling, Tag) else sibling)
+            return (chars[:1] if side == "next" else chars[-1:]).isalnum()
+        node = node.parent
+    return False
 
 
 def _escape_edge_runs(escaped: str, text, *, include_links: bool = True) -> str:

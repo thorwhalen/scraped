@@ -212,3 +212,17 @@ def test_a_lone_star_between_bold_runs_renders_without_a_stray_backslash():
     assert "\\\\" not in md
     assert "*" in md
     assert "em" not in {c for c in structure(md)}
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        "<p><b><i>Price*</i></b>s</p>",
+        "<p>a<b><i>*Price</i></b></p>",
+        "<p><b>Price*</b><span></span>s</p>",
+        "<p><b>Price*</b><!-- c -->s</p>",
+    ],
+)
+def test_a_letter_further_outside_the_marked_tag_keeps_the_bold(html):
+    rendered = _PARSER.render(convert(html))
+    assert "<strong>" in rendered and "**" not in rendered
