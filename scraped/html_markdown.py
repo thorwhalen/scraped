@@ -278,7 +278,9 @@ def _touches_marker(text, side: str, *, include_links: bool = True) -> Optional[
         if is_marked(node):
             # Against a letter outside (``<b>Price*</b>s``) an escaped run would stop
             # the closing marker from closing: leave the text as it is.
-            if _meets_letter(node, side, include_links=include_links):
+            inner = str(text)
+            spaced = (inner[-1:] if side == "next" else inner[:1]).isspace()
+            if not spaced and _meets_letter(node, side, include_links=include_links):
                 return None
             return "parent"
 
@@ -294,8 +296,14 @@ def _meets_letter(tag, side: str, *, include_links: bool = True) -> bool:
         if include_links and node.name == "a" and _is_link(node):
             return False
         sibling = getattr(node, f"{side}_sibling")
-        while sibling is not None and _renders_nothing(sibling):
+        while (
+            sibling is not None
+            and sibling.name not in _LINE_BREAK_TAGS
+            and _renders_nothing(sibling)
+        ):
             sibling = getattr(sibling, f"{side}_sibling")
+        if sibling is not None and sibling.name in _LINE_BREAK_TAGS:
+            return False
         if sibling is not None:
             chars = str(sibling.get_text() if isinstance(sibling, Tag) else sibling)
             return (chars[:1] if side == "next" else chars[-1:]).isalnum()

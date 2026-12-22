@@ -226,3 +226,22 @@ def test_a_lone_star_between_bold_runs_renders_without_a_stray_backslash():
 def test_a_letter_further_outside_the_marked_tag_keeps_the_bold(html):
     rendered = _PARSER.render(convert(html))
     assert "<strong>" in rendered and "**" not in rendered
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        "<div>Intro<hr><b>* Note</b> text</div>",
+        "<div><p>Intro</p><b><i>* Note</i></b> text</div>",
+        "<div><p>Intro</p><i><b>* Note:</b> all</i> text</div>",
+        "<div><b><i>Price*</i></b><p>Terms</p></div>",
+        "<p>See<b><i> * Note</i></b> text</p>",
+        "<p><b><i>Price* </i></b>s</p>",
+        "<p><a href='u'><b>Price*</b></a>s</p>",
+    ],
+)
+def test_what_is_not_adjacent_to_the_markers_does_not_stop_the_escape(html):
+    markdown = convert(html)
+    rendered = _PARSER.render(markdown)
+    assert "<strong>" in rendered and "**" not in rendered
+    assert "\\*" in markdown
