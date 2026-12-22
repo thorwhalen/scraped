@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-22 06:31 UTC** from commit <a href="https://github.com/thorwhalen/scraped/commit/45ea5f23b681e415f36362ce693609df6c1f00ae"><code>45ea5f2</code></a> on branch <code>main</code>, for **scraped 0.0.39** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-22 07:03 UTC** from commit <a href="https://github.com/thorwhalen/scraped/commit/67e15230945ad8cb7546780b2323fa417d1c28cb"><code>67e1523</code></a> on branch <code>main</code>, for **scraped 0.0.39** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,9 +15,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/thorwhalen/scraped/commit/45ea5f23b681e415f36362ce693609df6c1f00ae"><code>45ea5f23b681e415f36362ce693609df6c1f00ae</code></a> |
+| Commit | <a href="https://github.com/thorwhalen/scraped/commit/67e15230945ad8cb7546780b2323fa417d1c28cb"><code>67e15230945ad8cb7546780b2323fa417d1c28cb</code></a> |
 | Branch | <code>main</code> |
-| Tags at this commit | <code>0.0.39</code> |
+| Tags at this commit | none |
 | Working tree | clean |
 | Remote | <code>https://github.com/thorwhalen/scraped</code> |
 
@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>thorwhalen/scraped</code> |
-| Run | <a href="https://github.com/thorwhalen/scraped/actions/runs/50990425129">50990425129</a> |
+| Run | <a href="https://github.com/thorwhalen/scraped/actions/runs/50995622129">50995622129</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>44fa7c85cc927cd8a589f0c55178079e3e9979f3</code> (in the history of the built commit) |
+| Event commit | <code>67e15230945ad8cb7546780b2323fa417d1c28cb</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -59,7 +59,7 @@ Latest release: <a href="https://pypi.org/project/scraped/0.0.39/">0.0.39</a>, t
 
 ```bash
 git clone https://github.com/thorwhalen/scraped && cd scraped
-git checkout 45ea5f23b681e415f36362ce693609df6c1f00ae
+git checkout 67e15230945ad8cb7546780b2323fa417d1c28cb
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

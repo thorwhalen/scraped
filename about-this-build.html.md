@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-22 06:31 UTC** from commit 45ea5f2 on branch main, for **scraped 0.0.39** (from pyproject.toml).
+This documentation was built on **2026-12-22 07:03 UTC** from commit 67e1523 on branch main, for **scraped 0.0.39** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,9 +9,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 45ea5f23b681e415f36362ce693609df6c1f00ae |
+| Commit              | 67e15230945ad8cb7546780b2323fa417d1c28cb |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.39                                   |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/scraped    |
 
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/scraped                                                            |
-| Run          | 50990425129                                                                   |
+| Run          | 50995622129                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 44fa7c85cc927cd8a589f0c55178079e3e9979f3 (in the history of the built commit) |
+| Event commit | 67e15230945ad8cb7546780b2323fa417d1c28cb (in the history of the built commit) |
 
 ## Tools
 
@@ -53,7 +53,7 @@ Latest release: 0.0.39, the same as the documented version.
 
 ```bash
 git clone https://github.com/thorwhalen/scraped && cd scraped
-git checkout 45ea5f23b681e415f36362ce693609df6c1f00ae
+git checkout 67e15230945ad8cb7546780b2323fa417d1c28cb
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

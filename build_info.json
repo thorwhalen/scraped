@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-22T06:31:06Z",
+  "built_at": "2026-12-22T07:03:07Z",
   "package": {
     "name": "scraped",
     "version": "0.0.39",
@@ -9,26 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "45ea5f23b681e415f36362ce693609df6c1f00ae",
-    "short_commit": "45ea5f2",
+    "commit": "67e15230945ad8cb7546780b2323fa417d1c28cb",
+    "short_commit": "67e1523",
     "branch": "main",
-    "tags": [
-      "0.0.39"
-    ],
+    "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/scraped",
-    "commit_url": "https://github.com/thorwhalen/scraped/commit/45ea5f23b681e415f36362ce693609df6c1f00ae",
+    "commit_url": "https://github.com/thorwhalen/scraped/commit/67e15230945ad8cb7546780b2323fa417d1c28cb",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/scraped",
-    "sha": "44fa7c85cc927cd8a589f0c55178079e3e9979f3",
+    "sha": "67e15230945ad8cb7546780b2323fa417d1c28cb",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "50990425129",
-    "run_url": "https://github.com/thorwhalen/scraped/actions/runs/50990425129",
+    "run_id": "50995622129",
+    "run_url": "https://github.com/thorwhalen/scraped/actions/runs/50995622129",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -66,7 +64,7 @@
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/scraped && cd scraped\ngit checkout 45ea5f23b681e415f36362ce693609df6c1f00ae\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/scraped && cd scraped\ngit checkout 67e15230945ad8cb7546780b2323fa417d1c28cb\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,
