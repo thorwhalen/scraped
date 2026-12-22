@@ -224,7 +224,7 @@ def default_paths() -> tuple[Path, Path]:
     if not folder:
         from config2py import get_app_data_folder
 
-        # no fallback: importing scraped makes <config>/scraped/data, which would
+        # no fallback: scraped.util makes <config>/scraped/data, which would
         # otherwise pass for data left there by an old config2py
         data = get_app_data_folder("scraped", legacy_fallback=False)
         folder = Path(data) / SITE_PATTERNS_SUBDIR
@@ -244,7 +244,9 @@ def _warn_if_left_in_config(public: Path, local: Path) -> None:
     for new in (public, local):
         left = old / SITE_PATTERNS_SUBDIR / new.name
         if left.is_file() and left != new:
-            todo = "merge it into" if new.is_file() else "move it to"
+            todo = (
+                "merge it (then delete it) into" if new.is_file() else "move it to"
+            )
             warnings.warn(
                 f"{left} is no longer read; {todo} {new} to keep its patterns",
                 stacklevel=3,
