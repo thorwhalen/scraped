@@ -61,3 +61,8 @@
 
 - A raw HTML string longer than ~250 characters no longer raises
   `OSError: File name too long` from the path-vs-HTML sniff.
+
+## [0.0.38] - 2026-12-22
+
+- test: isolate XDG_CONFIG_HOME in the default-paths test ([#54](https://github.com/thorwhalen/scraped/pull/54))
+
