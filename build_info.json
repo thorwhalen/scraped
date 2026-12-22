@@ -1,32 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-22T06:26:55Z",
+  "built_at": "2026-12-22T06:31:06Z",
   "package": {
     "name": "scraped",
-    "version": "0.0.37",
+    "version": "0.0.39",
     "display_name": "scraped",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "9f80af39df3db25274290077e2e08225b35ec062",
-    "short_commit": "9f80af3",
+    "commit": "45ea5f23b681e415f36362ce693609df6c1f00ae",
+    "short_commit": "45ea5f2",
     "branch": "main",
-    "tags": [],
+    "tags": [
+      "0.0.39"
+    ],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/scraped",
-    "commit_url": "https://github.com/thorwhalen/scraped/commit/9f80af39df3db25274290077e2e08225b35ec062",
+    "commit_url": "https://github.com/thorwhalen/scraped/commit/45ea5f23b681e415f36362ce693609df6c1f00ae",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/scraped",
-    "sha": "9f80af39df3db25274290077e2e08225b35ec062",
+    "sha": "44fa7c85cc927cd8a589f0c55178079e3e9979f3",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "50989806380",
-    "run_url": "https://github.com/thorwhalen/scraped/actions/runs/50989806380",
+    "run_id": "50990425129",
+    "run_url": "https://github.com/thorwhalen/scraped/actions/runs/50990425129",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,16 +62,14 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.38",
-    "relation": "behind",
+    "latest": "0.0.39",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/scraped && cd scraped\ngit checkout 9f80af39df3db25274290077e2e08225b35ec062\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/scraped && cd scraped\ngit checkout 45ea5f23b681e415f36362ce693609df6c1f00ae\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.0.37) is behind the latest release on PyPI (0.0.38): `pip install scraped` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }
