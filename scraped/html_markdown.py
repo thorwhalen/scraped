@@ -278,34 +278,40 @@ def _touches_marker(text, side: str, *, include_links: bool = True) -> Optional[
         if is_marked(node):
             # Against a letter outside (``<b>Price*</b>s``) an escaped run would stop
             # the closing marker from closing: leave the text as it is.
+            outside = getattr(node, f"{side}_sibling")
+            if outside is not None:
+                chars = str(outside.get_text() if isinstance(outside, Tag) else outside)
+                if chars[:1].isalnum() if side == "next" else chars[-1:].isalnum():
+                    return None
             inner = str(text)
             spaced = (inner[-1:] if side == "next" else inner[:1]).isspace()
-            if not spaced and _meets_letter(node, side, include_links=include_links):
+            if not spaced and _plain_letter_beyond(node, side):
                 return None
             return "parent"
 
 
-def _meets_letter(tag, side: str, *, include_links: bool = True) -> bool:
-    """Whether a letter or digit follows ``tag``'s markers on ``side``.
+def _plain_letter_beyond(tag, side: str) -> bool:
+    """Whether plain text with a letter or digit meets ``tag``'s markers on ``side``.
 
-    Climbs out of enclosing tags and passes over siblings that render nothing. A link
-    ends the climb: its brackets already separate what is inside from what is outside.
+    Deliberately narrow, so that doubt leaves the run escaped: the climb goes only
+    out of emphasis and transparent inline tags, passes only over comments and
+    empty transparent tags, and stops at any other tag, whose own output may
+    already separate.
     """
+    emphasis = {"b", "strong", "i", "em"}
     node = tag
-    while node is not None and node.name not in _MARKER_BARRIERS:
-        if include_links and node.name == "a" and _is_link(node):
-            return False
+    while node.name in emphasis | _TRANSPARENT_INLINE_TAGS:
         sibling = getattr(node, f"{side}_sibling")
-        while (
-            sibling is not None
-            and sibling.name not in _LINE_BREAK_TAGS
+        while isinstance(sibling, Comment) or (
+            isinstance(sibling, Tag)
+            and sibling.name in _TRANSPARENT_INLINE_TAGS
             and _renders_nothing(sibling)
         ):
             sibling = getattr(sibling, f"{side}_sibling")
-        if sibling is not None and sibling.name in _LINE_BREAK_TAGS:
-            return False
         if sibling is not None:
-            chars = str(sibling.get_text() if isinstance(sibling, Tag) else sibling)
+            if not isinstance(sibling, NavigableString):
+                return False
+            chars = str(sibling)
             return (chars[:1] if side == "next" else chars[-1:]).isalnum()
         node = node.parent
     return False
