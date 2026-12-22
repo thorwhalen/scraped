@@ -283,7 +283,38 @@ def _touches_marker(text, side: str, *, include_links: bool = True) -> Optional[
                 chars = str(outside.get_text() if isinstance(outside, Tag) else outside)
                 if chars[:1].isalnum() if side == "next" else chars[-1:].isalnum():
                     return None
+            inner = str(text)
+            spaced = (inner[-1:] if side == "next" else inner[:1]).isspace()
+            if not spaced and _plain_letter_beyond(node, side):
+                return None
             return "parent"
+
+
+def _plain_letter_beyond(tag, side: str) -> bool:
+    """Whether plain text with a letter or digit meets ``tag``'s markers on ``side``.
+
+    Deliberately narrow, so that doubt leaves the run escaped: the climb goes only
+    out of emphasis and transparent inline tags, passes only over comments and
+    empty transparent tags, and stops at any other tag, whose own output may
+    already separate.
+    """
+    emphasis = {"b", "strong", "i", "em"}
+    node = tag
+    while node.name in emphasis | _TRANSPARENT_INLINE_TAGS:
+        sibling = getattr(node, f"{side}_sibling")
+        while isinstance(sibling, Comment) or (
+            isinstance(sibling, Tag)
+            and sibling.name in _TRANSPARENT_INLINE_TAGS
+            and _renders_nothing(sibling)
+        ):
+            sibling = getattr(sibling, f"{side}_sibling")
+        if sibling is not None:
+            if not isinstance(sibling, NavigableString):
+                return False
+            chars = str(sibling)
+            return (chars[:1] if side == "next" else chars[-1:]).isalnum()
+        node = node.parent
+    return False
 
 
 def _escape_edge_runs(escaped: str, text, *, include_links: bool = True) -> str:

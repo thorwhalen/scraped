@@ -212,3 +212,51 @@ def test_a_lone_star_between_bold_runs_renders_without_a_stray_backslash():
     assert "\\\\" not in md
     assert "*" in md
     assert "em" not in {c for c in structure(md)}
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        "<p><b><i>Price*</i></b>s</p>",
+        "<p>a<b><i>*Price</i></b></p>",
+        "<p><b>Price*</b><span></span>s</p>",
+        "<p><b>Price*</b><!-- c -->s</p>",
+    ],
+)
+def test_a_letter_further_outside_the_marked_tag_keeps_the_bold(html):
+    rendered = _PARSER.render(convert(html))
+    assert "<strong>" in rendered and "**" not in rendered
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        "<div>Intro<hr><b>* Note</b> text</div>",
+        "<div><p>Intro</p><b><i>* Note</i></b> text</div>",
+        "<div><p>Intro</p><i><b>* Note:</b> all</i> text</div>",
+        "<div><b><i>Price*</i></b><p>Terms</p></div>",
+        "<p>See<b><i> * Note</i></b> text</p>",
+        "<p><b><i>Price* </i></b>s</p>",
+        "<p><a href='u'><b>Price*</b></a>s</p>",
+    ],
+)
+def test_what_is_not_adjacent_to_the_markers_does_not_stop_the_escape(html):
+    markdown = convert(html)
+    rendered = _PARSER.render(markdown)
+    assert "<strong>" in rendered and "**" not in rendered
+    assert "\\*" in markdown
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        "<div><s><i>Price.*</i></s><span><code>s</code></span></div>",
+        "<div><i>Price.*</i><span></span><s>s</s></div>",
+        "<div><b><s>Price*</s></b><a href='u'>s</a></div>",
+        "<div><b><i>Price*</i></b><code>s</code></div>",
+        "<div><b><i>Price*</i></b><span><br>s</span></div>",
+        "<div><b>Price*</b><span></span><span><a href='u'>s</a></span></div>",
+    ],
+)
+def test_something_that_already_separates_keeps_the_escape(html):
+    assert "\\*" in convert(html)
