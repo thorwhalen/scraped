@@ -62,6 +62,12 @@
 - A raw HTML string longer than ~250 characters no longer raises
   `OSError: File name too long` from the path-vs-HTML sniff.
 
+## [0.0.42] - 2026-12-22
+
+### Fixed
+
+- fix: keep literal */_ at bold edges literal, and keep bold before a letter ([#58](https://github.com/thorwhalen/scraped/pull/58))
+
 ## [0.0.41] - 2026-12-22
 
 ### Fixed
