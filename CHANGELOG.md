@@ -62,6 +62,12 @@
 - A raw HTML string longer than ~250 characters no longer raises
   `OSError: File name too long` from the path-vs-HTML sniff.
 
+## [0.0.41] - 2026-12-22
+
+### Fixed
+
+- fix(html_markdown): look past emphasis and empty wrappers before escaping an edge run ([#57](https://github.com/thorwhalen/scraped/pull/57))
+
 ## [0.0.40] - 2026-12-22
 
 ### Fixed
