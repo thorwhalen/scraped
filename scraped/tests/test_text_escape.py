@@ -260,3 +260,42 @@ def test_what_is_not_adjacent_to_the_markers_does_not_stop_the_escape(html):
 )
 def test_something_that_already_separates_keeps_the_escape(html):
     assert "\\*" in convert(html)
+
+
+@pytest.mark.parametrize("parser", ["lxml", "html.parser"])
+@pytest.mark.parametrize(
+    "html",
+    [
+        "<div><p>Intro</p><b>*Note*</b><p>Terms</p></div>",
+        "<div><b>Price*</b><p>Terms</p></div>",
+        "<div><b>Price*</b><span><p>Terms</p></span></div>",
+        "<p><!--x--><b>*Note*</b><!--x--></p>",
+        "<p>a<b> *Note* </b>s</p>",
+        "<p><b>Price* </b>s</p>",
+        "<p><b> *Note* </b></p>",  # spaces on both sides: both runs are escaped
+    ],
+)
+def test_a_block_a_comment_or_a_space_outside_does_not_stop_the_escape(html, parser):
+    markdown = convert(html, parser=parser)
+    rendered = _PARSER.render(markdown)
+    assert "\\*" in markdown and "<strong>" in rendered and "**" not in rendered
+    assert "<em>" not in rendered  # the page's stars stay stars
+
+
+@pytest.mark.parametrize(
+    "html, kwargs",
+    [
+        ("<p><u><b>Price*</b></u>s</p>", {}),
+        ("<p><ins><b>Price*</b></ins>s</p>", {}),
+        ("<p><mark><i><b>Price*</b></i></mark>s</p>", {}),
+        ("<p><a name='k'><b>Price*</b></a>s</p>", {}),
+        ("<p><a href='u'><b>Price*</b></a>s</p>", {"include_links": False}),
+        ("<p>a<u><b>*Price</b></u></p>", {}),
+        ("<p><u><b>Price*</b></u><mark>s</mark></p>", {}),
+        ("<p><!--x--><b>Price*</b><!--x-->s</p>", {}),
+        ("<p><b>Price*\xa0</b>s</p>", {}),  # the converter drops it: no space is written
+    ],
+)
+def test_a_letter_beyond_tags_written_bare_keeps_the_bold(html, kwargs):
+    rendered = _PARSER.render(convert(html, **kwargs))
+    assert "<strong>" in rendered and "**Price" not in rendered
