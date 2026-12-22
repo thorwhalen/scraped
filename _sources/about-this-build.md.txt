@@ -5,17 +5,19 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-22 07:03 UTC** from commit <a href="https://github.com/thorwhalen/scraped/commit/67e15230945ad8cb7546780b2323fa417d1c28cb"><code>67e1523</code></a> on branch <code>main</code>, for **scraped 0.0.39** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-22 07:28 UTC** from commit <a href="https://github.com/thorwhalen/scraped/commit/1c27a86a3530700a72da6144c7ef9644d648d2fd"><code>1c27a86</code></a> on branch <code>main</code>, for **scraped 0.0.40** (from <code>pyproject.toml</code>).
 
-:::{note}
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+:::{warning}
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.40) is behind the latest release on PyPI (0.0.41): `pip install scraped` gives newer code than these docs describe.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/thorwhalen/scraped/commit/67e15230945ad8cb7546780b2323fa417d1c28cb"><code>67e15230945ad8cb7546780b2323fa417d1c28cb</code></a> |
+| Commit | <a href="https://github.com/thorwhalen/scraped/commit/1c27a86a3530700a72da6144c7ef9644d648d2fd"><code>1c27a86a3530700a72da6144c7ef9644d648d2fd</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -26,9 +28,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>thorwhalen/scraped</code> |
-| Run | <a href="https://github.com/thorwhalen/scraped/actions/runs/50995622129">50995622129</a> |
+| Run | <a href="https://github.com/thorwhalen/scraped/actions/runs/50999899628">50999899628</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>67e15230945ad8cb7546780b2323fa417d1c28cb</code> (in the history of the built commit) |
+| Event commit | <code>1c27a86a3530700a72da6144c7ef9644d648d2fd</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -53,13 +55,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/scraped/0.0.39/">0.0.39</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/scraped/0.0.41/">0.0.41</a>, newer than the documented version (0.0.40).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/scraped && cd scraped
-git checkout 67e15230945ad8cb7546780b2323fa417d1c28cb
+git checkout 1c27a86a3530700a72da6144c7ef9644d648d2fd
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -1,4 +1,4 @@
-> built 2026-12-22 07:03 UTC from 67e1523 (main) · scraped 0.0.39. Details: build_info.json
+> built 2026-12-22 07:28 UTC from 1c27a86 (main) · scraped 0.0.40. Details: build_info.json
 
 # index.html.md
 
@@ -309,16 +309,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 07:03 UTC** from commit 67e1523 on branch main, for **scraped 0.0.39** (from pyproject.toml).
+This documentation was built on **2026-12-22 07:28 UTC** from commit 1c27a86 on branch main, for **scraped 0.0.40** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.40) is behind the latest release on PyPI (0.0.41): `pip install scraped` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 67e15230945ad8cb7546780b2323fa417d1c28cb |
+| Commit              | 1c27a86a3530700a72da6144c7ef9644d648d2fd |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -329,9 +331,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/scraped                                                            |
-| Run          | 50995622129                                                                   |
+| Run          | 50999899628                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 67e15230945ad8cb7546780b2323fa417d1c28cb (in the history of the built commit) |
+| Event commit | 1c27a86a3530700a72da6144c7ef9644d648d2fd (in the history of the built commit) |
 
 ## Tools
 
@@ -356,13 +358,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.39, the same as the documented version.
+Latest release: 0.0.41, newer than the documented version (0.0.40).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/scraped && cd scraped
-git checkout 67e15230945ad8cb7546780b2323fa417d1c28cb
+git checkout 1c27a86a3530700a72da6144c7ef9644d648d2fd
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
