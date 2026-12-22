@@ -242,6 +242,23 @@ def _renders_nothing(node) -> bool:
     return True
 
 
+def _facing_char(node, side: str) -> str:
+    """The character of ``node``'s text that meets what stands before it on ``side``.
+
+    ``''`` when there is none: no node, a tag with no text, or a block (:data:`_MARKER_BARRIERS`),
+    which starts a line of its own.
+    """
+    edge = 0 if side == "next" else -1
+    while isinstance(node, Tag):
+        if node.name in _MARKER_BARRIERS:
+            return ""
+        inner = [c for c in node.contents if not _renders_nothing(c)]
+        node = inner[edge] if inner else None
+    if node is None:
+        return ""
+    return node[:1] if side == "next" else node[-1:]
+
+
 def _touches_marker(text, side: str, *, include_links: bool = True) -> Optional[str]:
     """What marker ``text``'s ``side`` (``'previous'`` or ``'next'``) edge touches.
 
@@ -277,42 +294,49 @@ def _touches_marker(text, side: str, *, include_links: bool = True) -> Optional[
             return None
         if is_marked(node):
             # Against a letter outside (``<b>Price*</b>s``) an escaped run would stop
-            # the closing marker from closing: leave the text as it is.
-            outside = getattr(node, f"{side}_sibling")
-            if outside is not None:
-                chars = str(outside.get_text() if isinstance(outside, Tag) else outside)
-                if chars[:1].isalnum() if side == "next" else chars[-1:].isalnum():
-                    return None
+            # the closing marker from closing: leave the text as it is. Not so when the
+            # converter writes a space outside the marker (it does so for " " only).
             inner = str(text)
-            spaced = (inner[-1:] if side == "next" else inner[:1]).isspace()
-            if not spaced and _plain_letter_beyond(node, side):
-                return None
+            if (inner[-1:] if side == "next" else inner[:1]) != " ":
+                outside = getattr(node, f"{side}_sibling")
+                while isinstance(outside, (Comment, Doctype)):
+                    outside = getattr(outside, f"{side}_sibling")
+                if _facing_char(outside, side).isalnum() or _plain_letter_beyond(
+                    node, side, include_links=include_links
+                ):
+                    return None
             return "parent"
 
 
-def _plain_letter_beyond(tag, side: str) -> bool:
+def _plain_letter_beyond(tag, side: str, *, include_links: bool = True) -> bool:
     """Whether plain text with a letter or digit meets ``tag``'s markers on ``side``.
 
     Deliberately narrow, so that doubt leaves the run escaped: the climb goes only
-    out of emphasis and transparent inline tags, passes only over comments and
-    empty transparent tags, and stops at any other tag, whose own output may
-    already separate.
+    out of (and looks only into) emphasis and tags written as their content alone
+    (:func:`_renders_bare`), and stops at blocks and at any other tag, whose own
+    output may already separate.
     """
-    emphasis = {"b", "strong", "i", "em"}
+    transparent = _TRANSPARENT_INLINE_TAGS | (set() if include_links else {"a"})
+
+    def is_bare(node):
+        return node.name not in _MARKER_BARRIERS and _renders_bare(node, transparent)
+
+    edge = 0 if side == "next" else -1
     node = tag
-    while node.name in emphasis | _TRANSPARENT_INLINE_TAGS:
+    while node is not None and (
+        node.name in ("b", "strong", "i", "em") or is_bare(node)
+    ):
         sibling = getattr(node, f"{side}_sibling")
         while isinstance(sibling, Comment) or (
-            isinstance(sibling, Tag)
-            and sibling.name in _TRANSPARENT_INLINE_TAGS
-            and _renders_nothing(sibling)
+            isinstance(sibling, Tag) and is_bare(sibling) and _renders_nothing(sibling)
         ):
             sibling = getattr(sibling, f"{side}_sibling")
         if sibling is not None:
+            while isinstance(sibling, Tag) and is_bare(sibling):
+                sibling = [c for c in sibling.contents if not _renders_nothing(c)][edge]
             if not isinstance(sibling, NavigableString):
                 return False
-            chars = str(sibling)
-            return (chars[:1] if side == "next" else chars[-1:]).isalnum()
+            return _facing_char(sibling, side).isalnum()
         node = node.parent
     return False
 
@@ -328,9 +352,9 @@ def _escape_edge_runs(escaped: str, text, *, include_links: bool = True) -> str:
     def backslashed(run):
         return "".join("\\" + char for char in run)
 
-    body = escaped.strip()
     for side in ("previous", "next"):
-        edge = body[:1] if side == "previous" else body[-1:]
+        core = escaped.strip()
+        edge = core[:1] if side == "previous" else core[-1:]
         if edge not in ("*", "_"):  # nothing to escape: spare the tree walk
             continue
         touch = _touches_marker(text, side, include_links=include_links)
