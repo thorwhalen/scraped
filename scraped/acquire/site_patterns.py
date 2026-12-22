@@ -244,9 +244,7 @@ def _warn_if_left_in_config(public: Path, local: Path) -> None:
     for new in (public, local):
         left = old / SITE_PATTERNS_SUBDIR / new.name
         if left.is_file() and left != new:
-            todo = (
-                "merge it (then delete it) into" if new.is_file() else "move it to"
-            )
+            todo = "merge it (then delete it) into" if new.is_file() else "move it to"
             warnings.warn(
                 f"{left} is no longer read; {todo} {new} to keep its patterns",
                 stacklevel=3,

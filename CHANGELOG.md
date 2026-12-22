@@ -62,6 +62,12 @@
 - A raw HTML string longer than ~250 characters no longer raises
   `OSError: File name too long` from the path-vs-HTML sniff.
 
+## [0.0.40] - 2026-12-22
+
+### Fixed
+
+- fix(acquire): site patterns default to the data folder, not the config folder ([#56](https://github.com/thorwhalen/scraped/pull/56))
+
 ## [0.0.39] - 2026-12-22
 
 ### Fixed
