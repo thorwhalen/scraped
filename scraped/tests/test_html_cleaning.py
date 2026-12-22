@@ -6,7 +6,7 @@ which is now a thin wrapper: images dropped, output stripped, ``lxml`` parsing.
 
 import pytest
 
-from scraped.html_markdown import html_to_markdown_str
+from scraped.html_markdown import html_to_markdown_str, narrow_text_escape
 
 lxml = pytest.importorskip("lxml")
 
@@ -355,3 +355,20 @@ def test_deep_retry_runs_on_a_big_stack_and_restores_process_state():
     html = "".join(f"<div>t{i}<span>" for i in range(n)) + "x" + "</span></div>" * n
     assert html_to_clean_markdown(html).startswith("t0")
     assert (sys.getrecursionlimit(), threading.stack_size()) == (limit, stack)
+
+
+@pytest.mark.parametrize(
+    "html, expected",
+    [
+        ("<p><b>a *</b></p>", r"**a \***"),
+        ("<p><b>* a</b></p>", r"**\* a**"),
+        ("<p>w**<b>b</b></p>", r"w\*\***b**"),
+        ("<p><b>b</b>**w</p>", r"**b**\*\*w"),
+        ("<p><i><span>a_</span></i></p>", r"*a\_*"),
+        ("<p>snake_case <b>b</b></p>", "snake_case **b**"),
+        ("<p>2 ** 3 and <b>b</b></p>", "2 ** 3 and **b**"),
+    ],
+)
+def test_emphasis_runs_touching_a_marker_are_escaped(html, expected):
+    markdown = html_to_markdown_str(html, text_escape=narrow_text_escape)
+    assert markdown.strip() == expected

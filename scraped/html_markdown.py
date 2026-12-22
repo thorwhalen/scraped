@@ -16,9 +16,9 @@ import re
 import sys
 import threading
 from collections.abc import Iterator, Mapping
-from typing import Tuple
+from typing import Optional, Tuple
 
-from bs4 import BeautifulSoup, Comment, Doctype, NavigableString
+from bs4 import BeautifulSoup, Comment, Doctype, NavigableString, Tag
 from markdownify import MarkdownConverter
 
 #: Tags whose *content* is never part of the document text. ``markdownify``
@@ -215,6 +215,66 @@ def narrow_text_escape(text: str) -> str:
         # would escape the backslashes just written
         return text.replace("*", "\\*").replace("_", "\\_")
     return _NARROW_TEXT_SPECIALS_RE.sub(r"\\\g<0>", text)
+
+
+#: Tags the converter writes with markers of its own around their content.
+_MARKED_INLINE_TAGS = ("b", "strong", "i", "em", "s", "del", "a")
+
+
+def _touches_marker(text, side: str, *, include_links: bool = True) -> Optional[str]:
+    """What marker ``text``'s ``side`` (``'previous'`` or ``'next'``) edge touches.
+
+    ``'parent'`` when it is the edge of a marked tag's own content (where the converter
+    moves whitespace outside the markers, so whitespace does not separate), ``'sibling'``
+    when a marked tag stands right beside it, else ``None``.
+    """
+    marked = tuple(t for t in _MARKED_INLINE_TAGS if include_links or t != "a")
+    edge = 0 if side == "next" else -1
+    node = text
+    while True:
+        sibling = getattr(node, f"{side}_sibling")
+        if sibling is not None:
+            while isinstance(sibling, Tag):
+                if sibling.name in marked:
+                    return "sibling"
+                if sibling.name in _BLOCK_TAGS or not sibling.contents:
+                    return None
+                sibling = sibling.contents[edge]
+            return None
+        node = node.parent
+        if node is None or node.name in _BLOCK_TAGS:
+            return None
+        if node.name in marked:
+            return "parent"
+
+
+def _escape_edge_runs(escaped: str, text, *, include_links: bool = True) -> str:
+    r"""Escape a ``*``/``_`` run at an edge of ``text`` that would merge with a marker.
+
+    Works on the already escaped string, so a character that already carries a
+    backslash is left alone.
+    """
+
+    def backslashed(run):
+        return "".join("\\" + char for char in run)
+
+    for side in ("previous", "next"):
+        touch = _touches_marker(text, side, include_links=include_links)
+        if touch is None:
+            continue
+        space = r"\s*" if touch == "parent" else ""
+        if side == "previous":
+            pattern = rf"^({space})([*_]+)"
+            escaped = re.sub(pattern, lambda m: m[1] + backslashed(m[2]), escaped)
+        else:
+            m = re.search(rf"([*_]+)({space})\Z", escaped)
+            if m:
+                head = escaped[: m.start()]
+                run = m[1]
+                if (len(head) - len(head.rstrip("\\"))) % 2:  # first one is escaped
+                    head, run = head + run[0], run[1:]
+                escaped = head + backslashed(run) + m[2]
+    return escaped
 
 
 def _check_text_escape(text_escape, options: Mapping, clean: bool) -> None:
@@ -719,6 +779,7 @@ def _prepare_soup(
                 raise TypeError(
                     f"text_escape must return a str, not {type(escaped).__name__}"
                 )
+            escaped = _escape_edge_runs(escaped, text, include_links=include_links)
             if id(text) in in_cell:
                 escaped = escaped.replace("|", "\\|")  # a pipe would end the table cell
             if escaped.endswith("!") and _is_link(text.next_element):
