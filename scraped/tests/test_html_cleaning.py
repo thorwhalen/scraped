@@ -390,3 +390,13 @@ def test_a_long_run_of_stars_is_linear():
     start = time.perf_counter()
     html_to_markdown_str(html, text_escape=narrow_text_escape)
     assert time.perf_counter() - start < 5  # the quadratic version took 20 s
+
+
+def test_a_run_before_a_letter_outside_the_tag_keeps_the_bold_closing():
+    markdown = html_to_markdown_str("<b>Price*</b>s", text_escape=narrow_text_escape)
+    assert "\\" not in markdown
+
+
+def test_deeply_nested_empty_tags_do_not_overflow():
+    html = "<div>a*" + "<div><i></i>" * 900 + "x" + "</div>" * 900 + "</div>"
+    assert "x" in html_to_markdown_str(html, text_escape=narrow_text_escape)

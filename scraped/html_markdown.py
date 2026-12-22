@@ -227,13 +227,19 @@ _MARKER_BARRIERS = _BLOCK_END_TAGS | {"td", "th", "tr", "caption"}
 
 def _renders_nothing(node) -> bool:
     """A comment, doctype, empty string or empty inline tag: invisible to the markers."""
-    if isinstance(node, (Comment, Doctype)):
-        return True
-    if isinstance(node, NavigableString):
-        return not node
-    return node.name not in ("br", "img") and all(
-        _renders_nothing(child) for child in node.contents
-    )
+    stack = [node]  # no recursion: pages can nest hundreds of levels deep
+    while stack:
+        node = stack.pop()
+        if isinstance(node, (Comment, Doctype)):
+            continue
+        if isinstance(node, NavigableString):
+            if node:
+                return False
+        elif node.name in ("br", "img"):
+            return False
+        else:
+            stack.extend(node.contents)
+    return True
 
 
 def _touches_marker(text, side: str, *, include_links: bool = True) -> Optional[str]:
@@ -270,6 +276,13 @@ def _touches_marker(text, side: str, *, include_links: bool = True) -> Optional[
         if node is None or node.name in _MARKER_BARRIERS:
             return None
         if is_marked(node):
+            # Against a letter outside (``<b>Price*</b>s``) an escaped run would stop
+            # the closing marker from closing: leave the text as it is.
+            outside = getattr(node, f"{side}_sibling")
+            if outside is not None:
+                chars = str(outside.get_text() if isinstance(outside, Tag) else outside)
+                if chars[:1].isalnum() if side == "next" else chars[-1:].isalnum():
+                    return None
             return "parent"
 
 
@@ -284,7 +297,11 @@ def _escape_edge_runs(escaped: str, text, *, include_links: bool = True) -> str:
     def backslashed(run):
         return "".join("\\" + char for char in run)
 
+    body = escaped.strip()
     for side in ("previous", "next"):
+        edge = body[:1] if side == "previous" else body[-1:]
+        if edge not in ("*", "_"):  # nothing to escape: spare the tree walk
+            continue
         touch = _touches_marker(text, side, include_links=include_links)
         if touch is None:
             continue
