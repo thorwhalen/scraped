@@ -221,6 +221,21 @@ def narrow_text_escape(text: str) -> str:
 _MARKED_INLINE_TAGS = ("b", "strong", "i", "em", "s", "del", "a")
 
 
+#: Where a marker cannot reach across: blocks and table cells.
+_MARKER_BARRIERS = _BLOCK_END_TAGS | {"td", "th", "tr", "caption"}
+
+
+def _renders_nothing(node) -> bool:
+    """A comment, doctype, empty string or empty inline tag: invisible to the markers."""
+    if isinstance(node, (Comment, Doctype)):
+        return True
+    if isinstance(node, NavigableString):
+        return not node
+    return node.name not in ("br", "img") and all(
+        _renders_nothing(child) for child in node.contents
+    )
+
+
 def _touches_marker(text, side: str, *, include_links: bool = True) -> Optional[str]:
     """What marker ``text``'s ``side`` (``'previous'`` or ``'next'``) edge touches.
 
@@ -228,23 +243,33 @@ def _touches_marker(text, side: str, *, include_links: bool = True) -> Optional[
     moves whitespace outside the markers, so whitespace does not separate), ``'sibling'``
     when a marked tag stands right beside it, else ``None``.
     """
-    marked = tuple(t for t in _MARKED_INLINE_TAGS if include_links or t != "a")
+
+    def is_marked(tag):
+        if tag.name == "a":
+            return include_links and _is_link(tag)
+        return tag.name in _MARKED_INLINE_TAGS
+
     edge = 0 if side == "next" else -1
     node = text
     while True:
         sibling = getattr(node, f"{side}_sibling")
+        while sibling is not None and _renders_nothing(sibling):
+            sibling = getattr(sibling, f"{side}_sibling")
         if sibling is not None:
             while isinstance(sibling, Tag):
-                if sibling.name in marked:
-                    return "sibling"
-                if sibling.name in _BLOCK_TAGS or not sibling.contents:
+                if sibling.name in _MARKER_BARRIERS:
                     return None
-                sibling = sibling.contents[edge]
+                if is_marked(sibling):
+                    return "sibling"
+                inner = [c for c in sibling.contents if not _renders_nothing(c)]
+                if not inner:
+                    return None
+                sibling = inner[edge]
             return None
         node = node.parent
-        if node is None or node.name in _BLOCK_TAGS:
+        if node is None or node.name in _MARKER_BARRIERS:
             return None
-        if node.name in marked:
+        if is_marked(node):
             return "parent"
 
 
@@ -252,7 +277,8 @@ def _escape_edge_runs(escaped: str, text, *, include_links: bool = True) -> str:
     r"""Escape a ``*``/``_`` run at an edge of ``text`` that would merge with a marker.
 
     Works on the already escaped string, so a character that already carries a
-    backslash is left alone.
+    backslash is left alone. String slicing, not a regex: ``[*_]+`` anchored at the
+    end is quadratic on a long run of stars in the middle of a text.
     """
 
     def backslashed(run):
@@ -262,18 +288,19 @@ def _escape_edge_runs(escaped: str, text, *, include_links: bool = True) -> str:
         touch = _touches_marker(text, side, include_links=include_links)
         if touch is None:
             continue
-        space = r"\s*" if touch == "parent" else ""
         if side == "previous":
-            pattern = rf"^({space})([*_]+)"
-            escaped = re.sub(pattern, lambda m: m[1] + backslashed(m[2]), escaped)
+            body = escaped.lstrip() if touch == "parent" else escaped
+            run = body[: len(body) - len(body.lstrip("*_"))]
+            start = len(escaped) - len(body)
         else:
-            m = re.search(rf"([*_]+)({space})\Z", escaped)
-            if m:
-                head = escaped[: m.start()]
-                run = m[1]
-                if (len(head) - len(head.rstrip("\\"))) % 2:  # first one is escaped
-                    head, run = head + run[0], run[1:]
-                escaped = head + backslashed(run) + m[2]
+            body = escaped.rstrip() if touch == "parent" else escaped
+            run = body[len(body.rstrip("*_")) :]
+            start = len(body) - len(run)
+            head = escaped[:start]
+            if run and (len(head) - len(head.rstrip("\\"))) % 2:  # first is escaped
+                start, run = start + 1, run[1:]
+        if run:
+            escaped = escaped[:start] + backslashed(run) + escaped[start + len(run) :]
     return escaped
 
 

@@ -4,6 +4,8 @@ Ported with the passes from ``contaix.web.html_to_clean_markdown`` (thorwhalen/s
 which is now a thin wrapper: images dropped, output stripped, ``lxml`` parsing.
 """
 
+import time
+
 import pytest
 
 from scraped.html_markdown import html_to_markdown_str, narrow_text_escape
@@ -366,9 +368,25 @@ def test_deep_retry_runs_on_a_big_stack_and_restores_process_state():
         ("<p><b>b</b>**w</p>", r"**b**\*\*w"),
         ("<p><i><span>a_</span></i></p>", r"*a\_*"),
         ("<p>snake_case <b>b</b></p>", "snake_case **b**"),
+        ("<p><b>a*<!-- c --></b></p>", r"**a\***"),
+        ("<p><b><!-- c -->*a</b></p>", r"**\*a**"),
+        ("<p>w*<span></span><b>a</b></p>", r"w\***a**"),
+        ("<p>w*<a>x</a></p>", "w*x"),
         ("<p>2 ** 3 and <b>b</b></p>", "2 ** 3 and **b**"),
     ],
 )
 def test_emphasis_runs_touching_a_marker_are_escaped(html, expected):
     markdown = html_to_markdown_str(html, text_escape=narrow_text_escape)
     assert markdown.strip() == expected
+
+
+def test_a_run_does_not_reach_into_the_next_table_cell():
+    table = "<table><tr><td>5*</td><td><b>x</b></td></tr></table>"
+    assert "| 5* |" in html_to_markdown_str(table, text_escape=narrow_text_escape)
+
+
+def test_a_long_run_of_stars_is_linear():
+    html = "<p>w" + "*" * 40_000 + "a<b>b</b></p>"
+    start = time.perf_counter()
+    html_to_markdown_str(html, text_escape=narrow_text_escape)
+    assert time.perf_counter() - start < 5  # the quadratic version took 20 s
