@@ -34,7 +34,9 @@ Two traps worth knowing before reading the code:
 
 from __future__ import annotations
 
+import ipaddress
 import json
+import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -361,6 +363,70 @@ class BrowserFetcher:
         )
 
 
+_HOST_NAME_RE = re.compile(r"(?:[a-z0-9_-]+\.)*[a-z0-9_-]+")
+
+
+def _ip_address(host: str) -> str:
+    """The IP address `host` is, in its usual spelling; '' if it is anything else.
+
+    >>> _ip_address("[0:0::1]"), _ip_address("127.0.0.1"), _ip_address("x.com")
+    ('::1', '127.0.0.1', '')
+    """
+    if host.startswith("[") and host.endswith("]"):
+        host = host[1:-1]
+    try:
+        return "" if "%" in host else str(ipaddress.ip_address(host))
+    except ValueError:
+        return ""
+
+
+def _normalized_host(url_host: str) -> str:
+    """`url_host` in lower case, without a trailing dot; anything but a host raises.
+
+    >>> _normalized_host("WWW.Example.com.")
+    'www.example.com'
+    """
+    host = url_host.lower().removesuffix(".")
+    if address := _ip_address(host):
+        return address
+    if not _HOST_NAME_RE.fullmatch(host):
+        raise ValueError(
+            "url_host must be a host name such as 'www.example.com': no scheme, port "
+            "or path (urllib.parse.urlsplit(url).hostname gives it), and the 'xn--' "
+            "form of a name that has non-ASCII letters."
+        )
+    return host
+
+
+def _cookie_domain(cookie: Mapping[str, Any]) -> str:
+    """The cookie's domain in lower case, without a trailing dot; '' if it has none."""
+    return (cookie.get("domain") or "").lower().removesuffix(".")
+
+
+def _belongs_to(cookie: Mapping[str, Any], host: str) -> bool:
+    """Whether a browser would send `cookie` to `host`.
+
+    A leading dot marks a cookie its site shares with its subdomains; without one it
+    goes back only to the host that set it. An IP address has no subdomains.
+
+    >>> _belongs_to({"domain": ".x.com"}, "www.x.com")
+    True
+    >>> _belongs_to({"domain": "x.com"}, "www.x.com")
+    False
+    """
+    domain = _cookie_domain(cookie)
+    own_host = domain.removeprefix(".")
+    if _ip_address(host):
+        return host == _ip_address(own_host)
+    return host == own_host or (domain.startswith(".") and host.endswith(domain))
+
+
+def _is_live(cookie: Mapping[str, Any], *, now: float) -> bool:
+    """Whether `cookie` has not expired; a session cookie (-1 or no date) has not."""
+    expires = cookie.get("expires")
+    return expires in (None, -1) or expires > now
+
+
 def storage_state_headers(path: str | Path, *, url_host: str | None = None) -> dict:
     """Turn a saved `storage_state` into a `Cookie` header for cheap fetchers.
 
@@ -368,19 +434,34 @@ def storage_state_headers(path: str | Path, *, url_host: str | None = None) -> d
     the session in a browser, then do the actual work with an impersonating HTTP
     client at a fraction of the cost.
 
+    **Always pass `url_host`, the exact host the header is for**, and send the header
+    to that host only. A cookie is included when it belongs to that host, as a browser
+    decides it: its domain is the host itself, or starts with a dot and the host is
+    under it. Cookies without a domain and expired cookies are left out.
+
+    The scheme and path of the later requests are not known here, so `secure` and
+    `path` do not filter: use the header over https, as those cookies expect.
+
     >>> import json, tempfile, pathlib
     >>> state = {"cookies": [{"name": "a", "value": "1", "domain": "x.com"}]}
     >>> path = pathlib.Path(tempfile.mkdtemp()) / "s.json"
     >>> _ = path.write_text(json.dumps(state))
     >>> storage_state_headers(path)
     {'Cookie': 'a=1'}
+    >>> storage_state_headers(path, url_host="x.com")
+    {'Cookie': 'a=1'}
+    >>> storage_state_headers(path, url_host="y.com")
+    {}
     """
+    host = None if url_host is None else _normalized_host(url_host)
+    now = time.time()
     state = json.loads(Path(path).expanduser().read_text())
-    cookies = state.get("cookies", [])
-    if url_host:
-        cookies = [
-            c for c in cookies if url_host.endswith(c.get("domain", "").lstrip("."))
-        ]
+    cookies = [
+        cookie
+        for cookie in state.get("cookies", [])
+        if _is_live(cookie, now=now)
+        and (_cookie_domain(cookie) if host is None else _belongs_to(cookie, host))
+    ]
     if not cookies:
         return {}
     return {"Cookie": "; ".join(f"{c['name']}={c['value']}" for c in cookies)}

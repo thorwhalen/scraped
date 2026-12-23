@@ -20,9 +20,11 @@ transport must never touch calling code.
 from __future__ import annotations
 
 import time
+import urllib.error
+import urllib.request
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Callable, Mapping, Protocol
-from urllib.parse import urlsplit
 
 from ..capture import (
     Capture,
@@ -117,12 +119,69 @@ class _EchoTransport:
         )
 
 
+_CREDENTIAL_HEADERS = ("Cookie", "Authorization")
+_DFLT_PORTS = {"http": 80, "https": 443}
+
+
+def _server(url: str) -> tuple[str, str]:
+    """The scheme and the 'host[:port]' urllib connects to, without a default port.
+
+    >>> _server("https://X.com:443/a"), _server("http://x.com:443/a")
+    (('https', 'x.com'), ('http', 'x.com:443'))
+    """
+    request = urllib.request.Request(url)
+    host = (request.host or "").lower()
+    return request.type, host.removesuffix(f":{_DFLT_PORTS.get(request.type)}")
+
+
+def _may_keep_credentials(old_url: str, new_url: str) -> bool:
+    """Whether a redirect stays on one server: same host, port and scheme.
+
+    The usual upgrade, http to https on their default ports, counts as staying.
+
+    >>> _may_keep_credentials("http://x.com/a", "https://x.com/a")
+    True
+    >>> _may_keep_credentials("https://x.com/a", "https://www.x.com/a")
+    False
+    """
+    (old_scheme, old_host), (new_scheme, new_host) = _server(old_url), _server(new_url)
+    has_port = ":" in new_host.rpartition("]")[2]
+    is_upgrade = (old_scheme, new_scheme) == ("http", "https") and not has_port
+    return old_host == new_host and (old_scheme == new_scheme or is_upgrade)
+
+
+class _CredentialScopedRedirects(urllib.request.HTTPRedirectHandler):
+    """Follow redirects, repeating credentials only on the server they were meant for."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        """Build the next request, without credentials when it goes elsewhere."""
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is None:
+            return None
+        # urllib adds this one again when the proxy's address holds the credentials
+        redirected.remove_header("Proxy-authorization")
+        if not _may_keep_credentials(req.full_url, redirected.full_url):
+            for name in _CREDENTIAL_HEADERS:
+                redirected.remove_header(name)
+        return redirected
+
+
+@lru_cache(maxsize=1)
+def _opener() -> urllib.request.OpenerDirector:
+    return urllib.request.build_opener(_CredentialScopedRedirects)
+
+
 class UrllibTransport:
     """Stdlib transport. Zero dependencies, maximally detectable.
 
     Useful for robots.txt, sitemaps, and any origin that does not care — but it
     advertises an OpenSSL TLS fingerprint, so treat a `403` here as uninformative
     until retried on the impersonating rung.
+
+    After a redirect, `Cookie` and `Authorization` are repeated only on the server they
+    were meant for. Give a proxy's credentials in its address (`http://user:pass@proxy`):
+    a `Proxy-Authorization` header is not repeated. An opener set with
+    `urllib.request.install_opener` is not used.
     """
 
     name = "urllib"
@@ -131,15 +190,12 @@ class UrllibTransport:
     def send(
         self, request: Request, *, timeout: float = DFLT_TIMEOUT
     ) -> TransportResult:
-        import urllib.error
-        import urllib.request
-
         headers = {**DFLT_HEADERS, **dict(request.headers)}
         req = urllib.request.Request(
             request.url, data=request.body, headers=headers, method=request.method
         )
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as response:
+            with _opener().open(req, timeout=timeout) as response:
                 body = response.read()
                 return TransportResult(
                     status=response.status,
