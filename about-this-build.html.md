@@ -1,17 +1,15 @@
 # About this build
 
-This documentation was built on **2026-12-23 02:56 UTC** from commit dfd20b4 on branch main, for **scraped 0.0.42** (from pyproject.toml).
+This documentation was built on **2026-12-23 12:52 UTC** from commit 91e9848 on branch main, for **scraped 0.0.43** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.42) is behind the latest release on PyPI (0.0.43): `pip install scraped` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | dfd20b412b8f620f3f823c9f51e1735c47d6dfea |
+| Commit              | 91e9848899d25081735b8e4ec0c579654a2094aa |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -22,9 +20,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/scraped                                                            |
-| Run          | 51232346752                                                                   |
+| Run          | 51336216008                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | dfd20b412b8f620f3f823c9f51e1735c47d6dfea (in the history of the built commit) |
+| Event commit | 91e9848899d25081735b8e4ec0c579654a2094aa (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +47,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.43, newer than the documented version (0.0.42).
+Latest release: 0.0.43, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/scraped && cd scraped
-git checkout dfd20b412b8f620f3f823c9f51e1735c47d6dfea
+git checkout 91e9848899d25081735b8e4ec0c579654a2094aa
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
