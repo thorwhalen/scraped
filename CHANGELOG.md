@@ -4,6 +4,8 @@
 
 ### Changed
 
+- **`storage_state_headers` requires `url_host`.** A call without it raises `TypeError`, and `None` raises `ValueError`. Make one header per host.
+
 - **`download_site` and `markdown_of_site` raise `RuntimeError` when no page was saved** (the site is down or refuses), with what the server answered. `markdown_of_site` returned the path of its temporary folder as if it were the Markdown. The folder is now deleted at the end.
 
 - **Links are followed on a site with a port in its address** (`localhost:8000`). As for a site without one, every port of the same host counts as the site.

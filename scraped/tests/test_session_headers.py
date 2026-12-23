@@ -75,12 +75,22 @@ def test_cookie_goes_nowhere_else(cookies_for, domain, url_host):
 def test_cookie_without_a_domain_goes_nowhere(cookies_for):
     cookies = [_cookie("a"), _cookie("b", domain=""), _cookie("c", domain=".x.com")]
     assert cookies_for(cookies, "x.com") == ["c"]
-    assert cookies_for(cookies, None) == ["c"]
+
+
+def test_each_cookie_of_a_header_keeps_its_own_value(tmp_path):
+    cookies = [
+        {"name": "sid", "value": "abc", "domain": ".x.com"},
+        {"name": "lang", "value": "fr", "domain": "x.com"},
+    ]
+    path = tmp_path / "state.json"
+    path.write_text(json.dumps({"cookies": cookies}))
+    assert storage_state_headers(path, url_host="x.com") == {"Cookie": "sid=abc; lang=fr"}
 
 
 @pytest.mark.parametrize(
     "url_host",
     [
+        None,  # what urlsplit("www.example.com").hostname gives
         "",
         ".",
         "https://www.example.com",
