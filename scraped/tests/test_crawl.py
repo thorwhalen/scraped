@@ -78,6 +78,7 @@ def test_an_address_without_a_scheme_is_an_error(tmp_path):
 
 def test_names_are_valid_on_windows(monkeypatch):
     url = "http://localhost:80/a?b=1"
+    monkeypatch.setattr(util, "_ON_WINDOWS", False)
     assert util.url_to_filename(url) == "localhost:80__a?b=1"
     monkeypatch.setattr(util, "_ON_WINDOWS", True)
     assert util.url_to_filename(url) == "localhost_80__a_b=1"
