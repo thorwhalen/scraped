@@ -1,0 +1,20 @@
+scraped.acquire.blobs
+=====================
+
+.. automodule:: scraped.acquire.blobs
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      scan_state_blobs
+      state_blob_markers
+      iter_script_texts
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      StateBlob
+   

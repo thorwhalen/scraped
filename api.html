@@ -35,7 +35,7 @@
 <link href="_static/epythet.css?v=9e33e5eb" rel="stylesheet" type="text/css"/>
 <link href="search.html" rel="search" title="Search"/>
 <link href="genindex.html" rel="index" title="Index"/>
-<link href="ai-agents.html" rel="next" title="For AI agents"/>
+<link href="_autosummary/scraped.html" rel="next" title="scraped"/>
 <link href="index.html" rel="prev" title="scraped"/>
 </head>
 <body :class="{ 'overflow-hidden': showSidebar }" class="min-h-screen font-sans antialiased bg-background text-foreground" x-data="{ showSidebar: false, showScrollTop: false }">
@@ -82,7 +82,16 @@
 <a href="https://github.com/thorwhalen/scraped" rel="nofollow noopener">GitHub</a>
 </nav><nav class="table w-full min-w-full my-6 lg:my-8">
 <ul class="current">
-<li class="toctree-l1 current"><a class="current reference internal" href="#">API reference</a></li>
+<li class="toctree-l1 current" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="current reference internal expandable" href="#">API reference<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul x-cloak="" x-show="expanded">
+<li class="toctree-l2" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="_autosummary/scraped.html">scraped<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul x-cloak="" x-show="expanded">
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/scraped.acquire.html">scraped.acquire</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/scraped.html_markdown.html">scraped.html_markdown</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/scraped.tools.html">scraped.tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/scraped.util.html">scraped.util</a></li>
+</ul>
+</li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="ai-agents.html">For AI agents</a></li>
 </ul>
 </nav>
@@ -110,7 +119,7 @@
 <h1>API reference<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#api-reference">¶</a></h1>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">scraped</span></code></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="_autosummary/scraped.html#module-scraped" title="scraped"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scraped</span></code></a></p></td>
 <td><p>Tools for scraping.</p></td>
 </tr>
 </tbody>
@@ -127,7 +136,7 @@
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=b345ff55"></script>
+<script src="_static/documentation_options.js?v=78cc6f98"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

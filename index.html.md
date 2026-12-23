@@ -74,7 +74,7 @@ with BrowserSession(artifact_dir="~/runs/job") as session:
     print(session.artifacts().har_path)  # every byte, on disk
 ```
 
-The rule this rung enforces: **the browser writes to disk; you read the file path.** HAR and download paths are set at context creation and are not optional. Getting a payload *out* of an automated browser is its own expensive failure class — see [`misc/docs/browser-result-exfiltration.md`](misc/docs/browser-result-exfiltration.md).
+The rule this rung enforces: **the browser writes to disk; you read the file path.** HAR and download paths are set at context creation and are not optional. Getting a payload *out* of an automated browser is its own expensive failure class — see [`misc/docs/browser-result-exfiltration.md`]().
 
 ### Agent skills and the acquisition subagent
 
@@ -100,7 +100,7 @@ report = AcquisitionReport.from_budget(budget, artifacts=["runs/a.json"]).check(
 
 ### Design docs
 
-[`misc/docs/`](misc/docs/) — [architecture](misc/docs/acquisition-architecture.md) (terminology, the two-axis model, the escalation ladder and its diagnostic signal table), [tooling survey](misc/docs/acquisition-tooling-survey.md) (what to use, what is abandoned, and why), and [browser exfiltration](misc/docs/browser-result-exfiltration.md).
+[`misc/docs/`]() — [architecture]() (terminology, the two-axis model, the escalation ladder and its diagnostic signal table), [tooling survey]() (what to use, what is abandoned, and why), and [browser exfiltration]().
 
 ---
 

@@ -1,0 +1,98 @@
+scraped.acquire
+===============
+
+.. automodule:: scraped.acquire
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      recall
+      remember
+      pattern_from_run
+      is_private_host
+      seed_path
+      probe
+      fetch
+      scan_state_blobs
+      default_fetcher
+      browser_check_requirements
+      storage_state_headers
+      capture_store
+      cached
+      har_captures
+      discover_api
+      replay_request
+      client_code
+      graphql_operations
+      persisted_queries
+      persisted_query_misses
+      pagination_shape
+      report_json_schema
+      detect_challenge
+      classify
+      state_blob_markers
+      canonicalize_url
+      request_digest
+      body_digest
+      robots_sitemaps
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      SitePattern
+      Capture
+      Request
+      Response
+      SiteProfile
+      StateBlob
+      FetcherInfo
+      PolicyOutcome
+      ProbeMarks
+      Fetcher
+      HttpFetcher
+      CurlCffiTransport
+      UrllibTransport
+      BrowserFetcher
+      BrowserSession
+      BrowserArtifacts
+      RobotsPolicy
+      Politeness
+      CaptureStore
+      ApiCandidate
+      GraphQLOperation
+      Pagination
+      StopRules
+      AcquisitionBudget
+      AcquisitionReport
+      Claim
+      Validated
+      SelfCritique
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      RobotsDisallowed
+      BudgetExhausted
+      ChallengeEncountered
+   
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :recursive:
+
+   api_shape
+   blobs
+   cache
+   capture
+   fetchers
+   har
+   policy
+   report
+   signals
+   site_patterns
+   url

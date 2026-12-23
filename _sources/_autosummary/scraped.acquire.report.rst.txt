@@ -1,0 +1,35 @@
+scraped.acquire.report
+======================
+
+.. automodule:: scraped.acquire.report
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      DEFAULT_WORD_BUDGET
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      report_json_schema
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      StopRules
+      AcquisitionBudget
+      Validated
+      Claim
+      SelfCritique
+      AcquisitionReport
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      BudgetExhausted
+   

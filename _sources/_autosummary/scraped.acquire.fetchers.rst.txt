@@ -1,0 +1,34 @@
+scraped.acquire.fetchers
+========================
+
+.. automodule:: scraped.acquire.fetchers
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      default_fetcher
+      robots_reader
+      browser_check_requirements
+      storage_state_headers
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      HttpFetcher
+      UrllibTransport
+      CurlCffiTransport
+      BrowserFetcher
+      BrowserSession
+      BrowserArtifacts
+   
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :recursive:
+
+   browser
+   http

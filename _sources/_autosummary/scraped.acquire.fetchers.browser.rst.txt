@@ -1,0 +1,21 @@
+scraped.acquire.fetchers.browser
+================================
+
+.. automodule:: scraped.acquire.fetchers.browser
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      check_requirements
+      storage_state_headers
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      BrowserArtifacts
+      BrowserFetcher
+      BrowserSession
+   

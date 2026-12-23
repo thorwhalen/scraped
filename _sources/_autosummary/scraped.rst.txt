@@ -1,0 +1,27 @@
+﻿scraped
+=======
+
+.. automodule:: scraped
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      html_to_markdown_str
+      download_site
+      markdown_of_site
+      html_to_markdown
+      scrape_multiple_sites
+      acquire_content
+   
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :recursive:
+
+   acquire
+   html_markdown
+   tools
+   util

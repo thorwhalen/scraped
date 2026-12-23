@@ -1,0 +1,28 @@
+# scraped
+
+> Tools for scraping
+
+## Pages in this subsection
+
+- [scraped](scraped.html.md): Tools for scraping.
+- [scraped.acquire](scraped.acquire.html.md): Raw data acquisition: get the bytes down faithfully, with provenance.
+- [scraped.acquire.api_shape](scraped.acquire.api_shape.html.md): What a discovered API call is: its GraphQL operation and its pagination (scraped#5, part 2).
+- [scraped.acquire.blobs](scraped.acquire.blobs.html.md): Find the structured data a page already contains, without parsing its DOM.
+- [scraped.acquire.cache](scraped.acquire.cache.html.md): Caching: make a re-run free, and make change detection fall out for nothing.
+- [scraped.acquire.capture](scraped.acquire.capture.html.md): The Capture record: an immutable, provenance-bearing result of one fetch.
+- [scraped.acquire.fetchers](scraped.acquire.fetchers.html.md): Transport rungs: the interchangeable ways of actually getting bytes.
+- [scraped.acquire.fetchers.browser](scraped.acquire.fetchers.browser.html.md): Transport rungs 4–5: a real browser, with disk-first defaults.
+- [scraped.acquire.fetchers.http](scraped.acquire.fetchers.http.html.md): HTTP transport rungs 1–2: plain and browser-impersonating clients.
+- [scraped.acquire.har](scraped.acquire.har.html.md): Internal-API discovery from a HAR: rung 3 of the payload ladder (scraped#5).
+- [scraped.acquire.policy](scraped.acquire.policy.html.md): Policy: robots compliance, politeness, and retries.
+- [scraped.acquire.report](scraped.acquire.report.html.md): The acquisition subagent’s contract: bounded effort in, a report (never a payload) out.
+- [scraped.acquire.signals](scraped.acquire.signals.html.md): Diagnostic signals: reading what a response is actually telling you.
+- [scraped.acquire.site_patterns](scraped.acquire.site_patterns.html.md): Site-pattern memory: what one job learned about a site, kept for the next one.
+- [scraped.acquire.url](scraped.acquire.url.html.md): URL canonicalization — the dedup key for the frontier and the cache.
+- [scraped.html_markdown](scraped.html_markdown.html.md): Light HTML -&gt; Markdown conversion: one document in, one Markdown string out.
+- [scraped.tools](scraped.tools.html.md): Scraping tools
+- [scraped.util](scraped.util.html.md): Utils for scraped.
+
+## Optional
+
+- [Top-level llms.txt](../llms.txt): Complete documentation index.

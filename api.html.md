@@ -1,4 +1,4 @@
 # API reference
 
-| `scraped`   | Tools for scraping.   |
-|-------------|-----------------------|
+| [`scraped`](_autosummary/scraped.html.md#module-scraped)   | Tools for scraping.   |
+|---------------------------------------------------------------------------|-----------------------|

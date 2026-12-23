@@ -1,0 +1,15 @@
+scraped.tools
+=============
+
+.. automodule:: scraped.tools
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      acquire_content
+      is_not_none
+      main
+      scrape_multiple_sites
+   

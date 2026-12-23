@@ -1,0 +1,37 @@
+scraped.acquire.site\_patterns
+==============================
+
+.. automodule:: scraped.acquire.site_patterns
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      SITE_PATTERNS_NAME
+      SITE_PATTERNS_DIR_ENVVAR
+      SITE_PATTERNS_SUBDIR
+      PRIVATE_HOST_SUFFIXES
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      default_paths
+      is_private
+      is_private_host
+      normalize_host
+      pattern_from_run
+      read_patterns
+      recall
+      remember
+      secret_fields
+      seed_path
+      write_patterns
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      SitePattern
+   

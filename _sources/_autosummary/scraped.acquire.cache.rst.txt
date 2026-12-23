@@ -1,0 +1,19 @@
+scraped.acquire.cache
+=====================
+
+.. automodule:: scraped.acquire.cache
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      cached
+      capture_store
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      CaptureStore
+   

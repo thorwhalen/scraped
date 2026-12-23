@@ -1,0 +1,25 @@
+scraped.util
+============
+
+.. automodule:: scraped.util
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      deduplicate_lines
+      download_file
+      download_site
+      html_to_markdown
+      is_html_content
+      markdown_of_site
+      url_to_filename
+      url_to_localpath
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      RecursiveDownloader
+   

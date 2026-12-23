@@ -1,0 +1,23 @@
+scraped.acquire.fetchers.http
+=============================
+
+.. automodule:: scraped.acquire.fetchers.http
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      robots_reader
+      default_fetcher
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      TransportResult
+      Transport
+      UrllibTransport
+      CurlCffiTransport
+      HttpFetcher
+   

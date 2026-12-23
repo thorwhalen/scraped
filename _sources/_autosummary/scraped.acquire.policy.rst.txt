@@ -1,0 +1,26 @@
+scraped.acquire.policy
+======================
+
+.. automodule:: scraped.acquire.policy
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      retry_delays
+      should_retry
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      RobotsPolicy
+      Politeness
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      RobotsDisallowed
+   

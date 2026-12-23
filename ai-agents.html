@@ -35,7 +35,7 @@
 <link href="_static/epythet.css?v=9e33e5eb" rel="stylesheet" type="text/css"/>
 <link href="search.html" rel="search" title="Search"/>
 <link href="genindex.html" rel="index" title="Index"/>
-<link href="api.html" rel="prev" title="API reference"/>
+<link href="_autosummary/scraped.util.html" rel="prev" title="scraped.util"/>
 </head>
 <body :class="{ 'overflow-hidden': showSidebar }" class="min-h-screen font-sans antialiased bg-background text-foreground" x-data="{ showSidebar: false, showScrollTop: false }">
 <div @click.self="showSidebar = false" class="fixed inset-0 z-50 overflow-hidden bg-background/80 backdrop-blur-sm md:hidden" x-cloak="" x-show="showSidebar"></div><div class="relative flex flex-col min-h-screen" id="page"><a class="absolute top-0 left-0 z-[100] block bg-background p-4 text-xl transition -translate-x-full opacity-0 focus:translate-x-0 focus:opacity-100" href="#content">
@@ -81,7 +81,16 @@
 <a href="https://github.com/thorwhalen/scraped" rel="nofollow noopener">GitHub</a>
 </nav><nav class="table w-full min-w-full my-6 lg:my-8">
 <ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="api.html">API reference</a></li>
+<li class="toctree-l1" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="api.html">API reference<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul x-cloak="" x-show="expanded">
+<li class="toctree-l2" x-data="{ expanded: $el.classList.contains('current') ? true : false }"><a :class="{ 'expanded' : expanded }" @click="expanded = !expanded" class="reference internal expandable" href="_autosummary/scraped.html">scraped<button @click.prevent.stop="expanded = !expanded" type="button" x-cloak=""><span class="sr-only"></span><svg fill="currentColor" height="18px" stroke="none" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button></a><ul x-cloak="" x-show="expanded">
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/scraped.acquire.html">scraped.acquire</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/scraped.html_markdown.html">scraped.html_markdown</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/scraped.tools.html">scraped.tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/scraped.util.html">scraped.util</a></li>
+</ul>
+</li>
+</ul>
+</li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">For AI agents</a></li>
 </ul>
 </nav>
@@ -168,7 +177,7 @@ machine-readable copies of this documentation.</p>
 <h2>Subagents<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#subagents" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#subagents'">¶</a></h2>
 <p>Subagents are Markdown files with a frontmatter (<code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">description</span></code>, <code class="docutils literal notranslate"><span class="pre">tools</span></code>) and a system prompt as the body. Copy one into your project’s <code class="docutils literal notranslate"><span class="pre">.claude/agents/</span></code> (or your agent host’s equivalent) to delegate the task it describes.</p>
 <section id="id1">
-<span id="scraped-acquirer-1"></span><h3><code class="docutils literal notranslate"><span class="pre">scraped-acquirer</span></code><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#id1" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id1'">¶</a></h3>
+<h3><code class="docutils literal notranslate"><span class="pre">scraped-acquirer</span></code><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#id1" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#id1'">¶</a></h3>
 <p>Acquisition subagent for a multi-step web scraping job with the scraped package: recon, fetch, escalate transport only when needed, find the internal API, under numeric stop rules (steps, failures, wall clock). Returns a short report — a stopped_reason, claims each marked Validated YES/PARTIAL/NO, artifact file paths, a self-critique — never page text or payloads. Use when a manager needs “acquire the data from this site and tell me where it is”. NOT for library documentation (contaix-acquire-docs, acquire-references) and NOT for downloading known file URLs (download-resources, fetch-resources).</p>
 <p>Source: <a class="reference external" href="https://github.com/thorwhalen/scraped/tree/HEAD/.claude/agents/scraped-acquirer.md" rel="nofollow noopener"><code class="docutils literal notranslate"><span class="pre">.claude/agents/scraped-acquirer.md</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>; tools: <code class="docutils literal notranslate"><span class="pre">Bash,</span> <span class="pre">Read,</span> <span class="pre">Write,</span> <span class="pre">Grep,</span> <span class="pre">Glob</span></code>.</p>
 </section>
@@ -214,7 +223,7 @@ machine-readable copies of this documentation.</p>
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=b345ff55"></script>
+<script src="_static/documentation_options.js?v=78cc6f98"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

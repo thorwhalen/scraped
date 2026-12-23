@@ -1,0 +1,26 @@
+scraped.acquire.capture
+=======================
+
+.. automodule:: scraped.acquire.capture
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      body_digest
+      request_digest
+      utcnow
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Request
+      Response
+      FetcherInfo
+      PolicyOutcome
+      ProbeMarks
+      Capture
+      Fetcher
+   

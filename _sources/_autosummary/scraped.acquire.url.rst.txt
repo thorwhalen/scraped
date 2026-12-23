@@ -1,0 +1,13 @@
+scraped.acquire.url
+===================
+
+.. automodule:: scraped.acquire.url
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      canonicalize_url
+      strip_tracking_params
+   

@@ -1,15 +1,17 @@
 # About this build
 
-This documentation was built on **2026-12-23 12:52 UTC** from commit 91e9848 on branch main, for **scraped 0.0.43** (from pyproject.toml).
+This documentation was built on **2026-12-23 19:00 UTC** from commit 2105038 on branch main, for **scraped 0.0.44** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.44) is behind the latest release on PyPI (0.0.45): `pip install scraped` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 91e9848899d25081735b8e4ec0c579654a2094aa |
+| Commit              | 2105038bca87cfeee5e8d9e66f6e9ede066aaa72 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,15 +22,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/scraped                                                            |
-| Run          | 51336216008                                                                   |
+| Run          | 51412770678                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 91e9848899d25081735b8e4ec0c579654a2094aa (in the history of the built commit) |
+| Event commit | 2105038bca87cfeee5e8d9e66f6e9ede066aaa72 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -47,14 +49,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.43, the same as the documented version.
+Latest release: 0.0.45, newer than the documented version (0.0.44).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/scraped && cd scraped
-git checkout 91e9848899d25081735b8e4ec0c579654a2094aa
-pip install "epythet==0.2.26"
+git checkout 2105038bca87cfeee5e8d9e66f6e9ede066aaa72
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

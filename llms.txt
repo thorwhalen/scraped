@@ -6,8 +6,26 @@
 
 - [scraped](index.html.md): Tools for scraping: probe what a site will hand over, fetch it faithfully and politely (impersonatin...
 - [API reference](api.html.md): | scraped | Tools for scraping. |
+- [scraped](_autosummary/scraped.html.md): Tools for scraping.
+- [scraped.acquire](_autosummary/scraped.acquire.html.md): Raw data acquisition: get the bytes down faithfully, with provenance.
+- [scraped.acquire.api_shape](_autosummary/scraped.acquire.api_shape.html.md): What a discovered API call is: its GraphQL operation and its pagination (scraped#5, part 2).
+- [scraped.acquire.blobs](_autosummary/scraped.acquire.blobs.html.md): Find the structured data a page already contains, without parsing its DOM.
+- [scraped.acquire.cache](_autosummary/scraped.acquire.cache.html.md): Caching: make a re-run free, and make change detection fall out for nothing.
+- [scraped.acquire.capture](_autosummary/scraped.acquire.capture.html.md): The Capture record: an immutable, provenance-bearing result of one fetch.
+- [scraped.acquire.fetchers](_autosummary/scraped.acquire.fetchers.html.md): Transport rungs: the interchangeable ways of actually getting bytes.
+- [scraped.acquire.fetchers.browser](_autosummary/scraped.acquire.fetchers.browser.html.md): Transport rungs 4–5: a real browser, with disk-first defaults.
+- [scraped.acquire.fetchers.http](_autosummary/scraped.acquire.fetchers.http.html.md): HTTP transport rungs 1–2: plain and browser-impersonating clients.
+- [scraped.acquire.har](_autosummary/scraped.acquire.har.html.md): Internal-API discovery from a HAR: rung 3 of the payload ladder (scraped#5).
+- [scraped.acquire.policy](_autosummary/scraped.acquire.policy.html.md): Policy: robots compliance, politeness, and retries.
+- [scraped.acquire.report](_autosummary/scraped.acquire.report.html.md): The acquisition subagent’s contract: bounded effort in, a report (never a payload) out.
+- [scraped.acquire.signals](_autosummary/scraped.acquire.signals.html.md): Diagnostic signals: reading what a response is actually telling you.
+- [scraped.acquire.site_patterns](_autosummary/scraped.acquire.site_patterns.html.md): Site-pattern memory: what one job learned about a site, kept for the next one.
+- [scraped.acquire.url](_autosummary/scraped.acquire.url.html.md): URL canonicalization — the dedup key for the frontier and the cache.
+- [scraped.html_markdown](_autosummary/scraped.html_markdown.html.md): Light HTML -&gt; Markdown conversion: one document in, one Markdown string out.
+- [scraped.tools](_autosummary/scraped.tools.html.md): Scraping tools
+- [scraped.util](_autosummary/scraped.util.html.md): Utils for scraped.
 - [For AI agents](ai-agents.html.md): scraped ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 12:52 UTC from commit 91e9848 on branch main, for scraped...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 19:00 UTC from commit 2105038 on branch main, for scraped...
 
 ## Optional
 

@@ -1,0 +1,28 @@
+scraped.acquire.har
+===================
+
+.. automodule:: scraped.acquire.har
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      DFLT_DROP_HEADERS
+      CREDENTIAL_HEADER_RE
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      har_captures
+      discover_api
+      replay_request
+      client_code
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      ApiCandidate
+   

@@ -1,0 +1,24 @@
+scraped.html\_markdown
+======================
+
+.. automodule:: scraped.html_markdown
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      NON_CONTENT_TAGS
+      HTML_TO_MARKDOWN_DEFAULTS
+      DFLT_HTML_PARSER
+      DEEP_HTML_RECURSION_LIMIT
+      DEEP_HTML_THREAD_STACK_BYTES
+      NARROW_TEXT_SPECIALS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      html_to_markdown_str
+      narrow_text_escape
+   

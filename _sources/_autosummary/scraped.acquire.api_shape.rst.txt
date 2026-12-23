@@ -1,0 +1,28 @@
+scraped.acquire.api\_shape
+==========================
+
+.. automodule:: scraped.acquire.api_shape
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      DFLT_DEEP_PAGE_CAP
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      graphql_operations
+      persisted_queries
+      persisted_query_misses
+      pagination_shape
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      GraphQLOperation
+      Pagination
+   
