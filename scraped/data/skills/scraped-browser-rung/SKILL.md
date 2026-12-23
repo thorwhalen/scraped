@@ -39,6 +39,8 @@ automated browser through memory is its own failure class
 1. Read the state blob from the capture rather than the DOM.
 2. Hand the HAR to `scraped-api-discovery`: the JSON call behind the page is
    usually replayable over HTTP.
-3. Reuse the saved storage state via `storage_state_headers`.
+3. Reuse the saved storage state via `storage_state_headers(path, url_host=host)`.
+   Always name the exact host the requests go to (`urlsplit(url).hostname`): the
+   header then holds that host's cookies only. Make one header per host.
 
 Never solve or bypass an interactive challenge. If a human is required, stop.

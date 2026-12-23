@@ -4,6 +4,10 @@
 
 ### Changed
 
+- **`storage_state_headers(path, url_host=host)` chooses cookies by host, as a browser does; `secure` and `path` do not filter.** A cookie saved with a leading dot goes to its domain and the hosts under it; one saved without goes only to that host, so `example.com` does not cover `www.example.com`. Expired cookies are left out. `url_host` must be a host name: a URL, a port or an empty string raises `ValueError`.
+
+- **`UrllibTransport` repeats `Cookie` and `Authorization` after a redirect only on the same host, port and scheme** (http to https on the default ports counts as the same).
+
 - **`html_to_markdown_str` / `html_to_markdown` clean the HTML before converting** (moved from `contaix.web.html_to_clean_markdown`, #25): permalink anchors (Sphinx `headerlink`, MkDocs `toclink`, ...) are dropped, single-child wrapper chains unwrapped, source whitespace collapsed outside `<pre>`, text that would open a list/heading/quote/rule at a line start escaped, inline text after a list kept as its own paragraph, a link wrapping a heading moved inside it, a `<pre>` holding backtick runs gets a longer fence, and a page nested too deeply for the recursion limit is retried in a big-stack thread. Blank-run collapsing now recognises fences at any indentation (in list items) and the CommonMark closing rule. `clean=False` converts the soup as parsed. New keywords on `html_to_markdown_str`: `clean`, `ignore_images`, `include_links`, `parser` (`"html.parser"` by default, `"lxml"` parses omitted end tags like a browser).
 
 - **HTML→Markdown conversion now uses `markdownify` (MIT) instead of `html2text`

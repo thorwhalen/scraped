@@ -49,7 +49,10 @@ detection are free.
 ## Reusing a browser session
 
 `storage_state_headers(path, url_host=host)` turns a saved browser storage state
-into cookie headers, so after one browser login you work at HTTP speed.
+into cookie headers, so after one browser login you work at HTTP speed. Always name
+the exact host the requests go to (`urlsplit(url).hostname`): the header then holds
+that host's cookies only. A fetcher built with it in `headers=` sends it with every
+request, so keep one fetcher per host, over https.
 
 When HTTP is refused or the data appears only after JavaScript runs, load
 `scraped-browser-rung`.
