@@ -66,6 +66,12 @@
 - A raw HTML string longer than ~250 characters no longer raises
   `OSError: File name too long` from the path-vs-HTML sniff.
 
+## [0.0.43] - 2026-12-23
+
+### Fixed
+
+- fix(acquire): a cookie goes only to the host it belongs to ([#60](https://github.com/thorwhalen/scraped/pull/60))
+
 ## [0.0.42] - 2026-12-22
 
 ### Fixed
