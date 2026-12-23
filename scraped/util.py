@@ -5,6 +5,7 @@ from functools import partial
 from itertools import chain
 from typing import Optional, Union, Tuple, List, Dict, Iterator
 from collections.abc import Iterable, Mapping, Callable
+from contextlib import nullcontext
 import multiprocessing
 import re
 from tempfile import TemporaryDirectory
@@ -89,6 +90,9 @@ def url_to_filename(url: str) -> str:
 #     return url
 
 
+_PAGES_SAVED = "scraped/pages_saved"  # a counter in Scrapy's stats
+
+
 class RecursiveDownloader(scrapy.Spider):
     """
     A Scrapy spider that recursively downloads contents from a given URL to a local dir.
@@ -118,7 +122,7 @@ class RecursiveDownloader(scrapy.Spider):
         **extra_kwargs,
     ):
         self.start_urls = [start_url]
-        self.allowed_domains = [urlparse(start_url).netloc]
+        self.allowed_domains = [urlparse(start_url).hostname]  # Scrapy takes no port here
         self.url_to_filepath = partial(url_to_filepath, rootdir=rootdir)
         self.depth = depth
         self.filter_urls = filter_urls
@@ -148,6 +152,7 @@ class RecursiveDownloader(scrapy.Spider):
 
         with open(filepath, "wb") as f:
             f.write(response.body)
+        self.crawler.stats.inc_value(_PAGES_SAVED)
 
         if self.custom_settings["LOG_LEVEL"] != "ERROR":
             self.log(f"Downloaded {response.url} to {filepath}")
@@ -172,6 +177,7 @@ def _download_site(
     mk_missing_dirs: bool = True,
     verbosity: int = 0,
     rootdir: str = DFLT_ROOTDIR,
+    report=None,
     **extra_kwargs,
 ):
     """
@@ -184,6 +190,7 @@ def _download_site(
     :param mk_missing_dirs: Whether to create missing directories.
     :param verbosity: The verbosity level.
     :param rootdir: The root directory to save the downloaded files.
+    :param report: A queue that gets the :func:`_crawl_outcome`.
     :param extra_kwargs: Extra keyword arguments to pass to the Scrapy spider.
 
     """
@@ -195,8 +202,9 @@ def _download_site(
             "LOG_FILE": None,  # Disable logging to file
         }
     )
+    crawler = process.create_crawler(RecursiveDownloader)
     process.crawl(
-        RecursiveDownloader,
+        crawler,
         start_url=url,
         url_to_filepath=url_to_filepath,
         depth=depth,
@@ -207,6 +215,28 @@ def _download_site(
         **extra_kwargs,
     )
     process.start()
+    if report is not None:
+        report.put(_crawl_outcome(crawler.stats.get_stats()))
+
+
+def _crawl_outcome(stats: Mapping) -> tuple[int, str]:
+    """How many pages a crawl saved, and what else came back, from Scrapy's stats.
+
+    >>> _crawl_outcome({"downloader/response_status_count/403": 1})
+    (0, '403 x 1')
+    """
+    counted = (
+        "downloader/response_status_count/",
+        "downloader/exception_type_count/",
+        "spider_exceptions/",
+    )
+    others = [
+        f"{key.removeprefix(prefix).rpartition('.')[2]} x {n}"
+        for prefix in counted
+        for key, n in sorted(stats.items())
+        if key.startswith(prefix)
+    ]
+    return stats.get(_PAGES_SAVED, 0), ", ".join(others)
 
 
 def is_html_content(content: str | bytes) -> bool:
@@ -429,8 +459,11 @@ def download_site(
     :param rootdir: The root directory to save the downloaded files.
     :param extra_kwargs: Extra keyword arguments to pass to the Scrapy spider.
 
+    Raises ``RuntimeError``, with what the server answered, when no page was saved, and
+    when the crawl stopped on an error.
     """
 
+    report = multiprocessing.SimpleQueue()
     _crawl = partial(
         _download_site,
         url,
@@ -443,9 +476,14 @@ def download_site(
         **extra_kwargs,
     )
 
-    p = multiprocessing.Process(target=_crawl)
+    p = multiprocessing.Process(target=_crawl, kwargs={"report": report})
     p.start()
     p.join()
+    if p.exitcode or report.empty():
+        raise RuntimeError(f"The crawl of {url} failed (exit code {p.exitcode})")
+    n_saved, others = report.get()
+    if not n_saved:
+        raise RuntimeError(f"No page of {url} was saved ({others or 'no answer'})")
 
 
 def markdown_of_site(
@@ -479,6 +517,8 @@ def markdown_of_site(
 
     Returns:
     - The Markdown string of the site (if save_filepath is None), otherwise the save_filepath.
+
+    Raises RuntimeError when no page could be saved (see `download_site`).
 
     Note: deduplicate_lines_min_block_size requires the hg package to be installed.
         We advise you to install it using `pip install hg`, and use
@@ -516,43 +556,38 @@ def markdown_of_site(
                     f"Directory (needed to save Markdown) not found: {containing_dir}"
                 )
 
-    # make a temporary directory, ensuring it is empty
-    # TODO: Wasteful to make a tmpdir if dir_to_save_page_slurps is given. Instead,
-    #   would be nice to use a placeholder context manager that does nothing if the
-    #   directory is given.
-    if not dir_to_save_page_slurps:
-        dir_to_save_page_slurps = TemporaryDirectory(prefix="scraped_").name
-    else:
+    if dir_to_save_page_slurps:
         assert os.path.isdir(dir_to_save_page_slurps), (
             f"dir_to_save_page_slurps must be a directory: {dir_to_save_page_slurps}"
         )
-
-    # download the site to the temporary directory
-    _url_to_localpath = partial(url_to_localpath, rootdir=dir_to_save_page_slurps)
-
-    download_site(
-        url,
-        url_to_filepath=_url_to_localpath,
-        depth=depth,
-        filter_urls=filter_urls,
-        verbosity=verbosity,
-        rootdir=dir_to_save_page_slurps,
-        **extra_kwargs,
-    )
-
-    # convert the site to markdown
-    if deduplicate_lines_min_block_size:
-        # Get markdown as string first (don't save yet), deduplicate, then save
-        markdown = html_to_markdown(dir_to_save_page_slurps, save_filepath=None)
-        markdown, _ = deduplicate_lines(
-            markdown, min_block_size=deduplicate_lines_min_block_size
-        )
-        if save_filepath:
-            Path(save_filepath).expanduser().absolute().write_text(markdown)
-            return save_filepath
-        return markdown
+        pages_dir = nullcontext(dir_to_save_page_slurps)
     else:
-        return html_to_markdown(dir_to_save_page_slurps, save_filepath=save_filepath)
+        pages_dir = TemporaryDirectory(prefix="scraped_")
+
+    with pages_dir as rootdir:
+        download_site(
+            url,
+            url_to_filepath=partial(url_to_localpath, rootdir=rootdir),
+            depth=depth,
+            filter_urls=filter_urls,
+            verbosity=verbosity,
+            rootdir=rootdir,
+            **extra_kwargs,
+        )
+
+        # convert the site to markdown
+        if deduplicate_lines_min_block_size:
+            # Get markdown as string first (don't save yet), deduplicate, then save
+            markdown = html_to_markdown(rootdir, save_filepath=None)
+            markdown, _ = deduplicate_lines(
+                markdown, min_block_size=deduplicate_lines_min_block_size
+            )
+            if save_filepath:
+                Path(save_filepath).expanduser().absolute().write_text(markdown)
+                return save_filepath
+            return markdown
+        else:
+            return html_to_markdown(rootdir, save_filepath=save_filepath)
 
 
 def deduplicate_lines(

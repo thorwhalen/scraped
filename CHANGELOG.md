@@ -4,6 +4,8 @@
 
 ### Changed
 
+- **`download_site` and `markdown_of_site` raise `RuntimeError` when no page was saved** (the site is down or refuses), with what the server answered. `markdown_of_site` returned the path of its temporary folder as if it were the Markdown. The folder is now deleted at the end.
+
 - **`storage_state_headers(path, url_host=host)` chooses cookies by host, as a browser does; `secure` and `path` do not filter.** A cookie saved with a leading dot goes to its domain and the hosts under it; one saved without goes only to that host, so `example.com` does not cover `www.example.com`. Expired cookies are left out. `url_host` must be a host name: a URL, a port or an empty string raises `ValueError`.
 
 - **`UrllibTransport` repeats `Cookie` and `Authorization` after a redirect only on the same host, port and scheme** (http to https on the default ports counts as the same).
