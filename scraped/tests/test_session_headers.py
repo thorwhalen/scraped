@@ -75,12 +75,12 @@ def test_cookie_goes_nowhere_else(cookies_for, domain, url_host):
 def test_cookie_without_a_domain_goes_nowhere(cookies_for):
     cookies = [_cookie("a"), _cookie("b", domain=""), _cookie("c", domain=".x.com")]
     assert cookies_for(cookies, "x.com") == ["c"]
-    assert cookies_for(cookies, None) == ["c"]
 
 
 @pytest.mark.parametrize(
     "url_host",
     [
+        None,  # what urlsplit("www.example.com").hostname gives
         "",
         ".",
         "https://www.example.com",

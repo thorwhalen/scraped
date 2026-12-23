@@ -380,13 +380,14 @@ def _ip_address(host: str) -> str:
         return ""
 
 
-def _normalized_host(url_host: str) -> str:
+def _normalized_host(url_host: str | None) -> str:
     """`url_host` in lower case, without a trailing dot; anything but a host raises.
 
     >>> _normalized_host("WWW.Example.com.")
     'www.example.com'
     """
-    host = url_host.lower().removesuffix(".")
+    # None is what `urlsplit(url).hostname` gives for a URL without a scheme
+    host = (url_host or "").lower().removesuffix(".")
     if address := _ip_address(host):
         return address
     if not _HOST_NAME_RE.fullmatch(host):
@@ -427,17 +428,17 @@ def _is_live(cookie: Mapping[str, Any], *, now: float) -> bool:
     return expires in (None, -1) or expires > now
 
 
-def storage_state_headers(path: str | Path, *, url_host: str | None = None) -> dict:
+def storage_state_headers(path: str | Path, *, url_host: str) -> dict:
     """Turn a saved `storage_state` into a `Cookie` header for cheap fetchers.
 
     This is rung 4, and the reason the browser is worth paying for once: capture
     the session in a browser, then do the actual work with an impersonating HTTP
     client at a fraction of the cost.
 
-    **Always pass `url_host`, the exact host the header is for**, and send the header
-    to that host only. A cookie is included when it belongs to that host, as a browser
-    decides it: its domain is the host itself, or starts with a dot and the host is
-    under it. Cookies without a domain and expired cookies are left out.
+    `url_host` is the exact host the header is for: send the header to that host only,
+    and make one header per host. A cookie is included when it belongs to that host, as
+    a browser decides it: its domain is the host itself, or starts with a dot and the
+    host is under it. Cookies without a domain and expired cookies are left out.
 
     The scheme and path of the later requests are not known here, so `secure` and
     `path` do not filter: use the header over https, as those cookies expect.
@@ -446,21 +447,18 @@ def storage_state_headers(path: str | Path, *, url_host: str | None = None) -> d
     >>> state = {"cookies": [{"name": "a", "value": "1", "domain": "x.com"}]}
     >>> path = pathlib.Path(tempfile.mkdtemp()) / "s.json"
     >>> _ = path.write_text(json.dumps(state))
-    >>> storage_state_headers(path)
-    {'Cookie': 'a=1'}
     >>> storage_state_headers(path, url_host="x.com")
     {'Cookie': 'a=1'}
     >>> storage_state_headers(path, url_host="y.com")
     {}
     """
-    host = None if url_host is None else _normalized_host(url_host)
+    host = _normalized_host(url_host)
     now = time.time()
     state = json.loads(Path(path).expanduser().read_text())
     cookies = [
         cookie
         for cookie in state.get("cookies", [])
-        if _is_live(cookie, now=now)
-        and (_cookie_domain(cookie) if host is None else _belongs_to(cookie, host))
+        if _is_live(cookie, now=now) and _belongs_to(cookie, host)
     ]
     if not cookies:
         return {}

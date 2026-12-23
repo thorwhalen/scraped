@@ -4,6 +4,8 @@
 
 ### Changed
 
+- **`storage_state_headers` requires `url_host`.** A call without it raises `TypeError`, and `None` raises `ValueError`. Make one header per host.
+
 - **`storage_state_headers(path, url_host=host)` chooses cookies by host, as a browser does; `secure` and `path` do not filter.** A cookie saved with a leading dot goes to its domain and the hosts under it; one saved without goes only to that host, so `example.com` does not cover `www.example.com`. Expired cookies are left out. `url_host` must be a host name: a URL, a port or an empty string raises `ValueError`.
 
 - **`UrllibTransport` repeats `Cookie` and `Authorization` after a redirect only on the same host, port and scheme** (http to https on the default ports counts as the same).

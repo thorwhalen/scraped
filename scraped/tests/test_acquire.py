@@ -381,7 +381,8 @@ def test_storage_state_becomes_cookie_header_for_cheap_rungs(tmp_path):
             }
         )
     )
-    assert storage_state_headers(state) == {"Cookie": "sid=abc; other=z"}
+    with pytest.raises(TypeError, match="url_host"):
+        storage_state_headers(state)
     scoped = storage_state_headers(state, url_host="www.example.com")
     assert scoped == {"Cookie": "sid=abc"}
 
