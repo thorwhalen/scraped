@@ -130,7 +130,9 @@ class RecursiveDownloader(scrapy.Spider):
     ):
         self.start_urls = [start_url]
         self.n_saved = 0
-        self.allowed_domains = [urlparse(start_url).hostname]  # Scrapy takes no port here
+        self.allowed_domains = [
+            urlparse(start_url).hostname
+        ]  # Scrapy takes no port here
         self.url_to_filepath = partial(url_to_filepath, rootdir=rootdir)
         self.depth = depth
         self.filter_urls = filter_urls

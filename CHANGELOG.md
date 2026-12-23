@@ -72,6 +72,10 @@
 - A raw HTML string longer than ~250 characters no longer raises
   `OSError: File name too long` from the path-vs-HTML sniff.
 
+## [0.0.44] - 2026-12-23
+
+- A crawl that saved no page is an error ([#62](https://github.com/thorwhalen/scraped/pull/62))
+
 ## [0.0.43] - 2026-12-23
 
 ### Fixed
