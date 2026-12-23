@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from scraped import download_site, markdown_of_site
+from scraped import download_site, markdown_of_site, util
 from scraped.tools import scrape_multiple_sites
 
 PAGES = {
@@ -67,8 +67,23 @@ def test_a_site_that_refuses_is_an_error(site, temporary_folders, tmp_path):
 def test_a_site_that_is_down_is_an_error(tmp_path):
     with ThreadingHTTPServer(("127.0.0.1", 0), _Site) as server:
         port = server.server_port
-    with pytest.raises(RuntimeError, match="ConnectionRefusedError|No page"):
-        download_site(f"http://127.0.0.1:{port}/", rootdir=str(tmp_path), RETRY_ENABLED=False)
+    with pytest.raises(RuntimeError, match="No page of .*ConnectionRefusedError x"):
+        download_site(f"http://127.0.0.1:{port}/", rootdir=str(tmp_path))
+
+
+def test_an_address_without_a_scheme_is_an_error(tmp_path):
+    with pytest.raises(RuntimeError, match=r"No page of example.com was saved \(ValueError x 1\)"):
+        download_site("example.com", rootdir=str(tmp_path))
+
+
+def test_names_are_valid_on_windows(monkeypatch):
+    url = "http://localhost:80/a?b=1"
+    assert util.url_to_filename(url) == "localhost:80__a?b=1"
+    monkeypatch.setattr(util, "_ON_WINDOWS", True)
+    assert util.url_to_filename(url) == "localhost_80__a_b=1"
+    folder = "C:/pages"
+    path = util.url_to_localpath(url, folder)
+    assert path.startswith(folder) and not set(path.removeprefix(folder)) & set(':?')
 
 
 def _exit(url):

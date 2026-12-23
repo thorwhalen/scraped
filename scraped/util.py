@@ -31,9 +31,18 @@ if not os.path.isdir(_fallback_store_dir):
 DFLT_STORE_DIR = os.environ.get("DFLT_DOL_DOWNLOAD_DIR", _fallback_store_dir)
 
 
+_ON_WINDOWS = os.name == "nt"
+_NOT_ON_WINDOWS = str.maketrans(dict.fromkeys('<>:"\\|?*', "_"))
+
+
+def _valid_filename(name: str) -> str:
+    """The name without what Windows forbids, when there: ``a:80`` would be a stream of the file ``a``."""
+    return name.translate(_NOT_ON_WINDOWS) if _ON_WINDOWS else name
+
+
 def url_to_localpath(url: str, rootdir: str = DFLT_ROOTDIR) -> str:
     """Convert a URL to a local file path, considering slashes as marking directories"""
-    path = graze_url_to_localpath(url)
+    path = _valid_filename(graze_url_to_localpath(url))
     if rootdir:
         return os.path.join(rootdir, path)
     return path
@@ -46,7 +55,8 @@ def url_to_filename(url: str) -> str:
     # remove slash suffix if there
     if url[-1] == "/":
         url = url[:-1]
-    return url.replace("https://", "").replace("http://", "").replace("/", "__")
+    name = url.replace("https://", "").replace("http://", "").replace("/", "__")
+    return _valid_filename(name)
 
 
 # def explicit_url(response) -> str:
@@ -90,9 +100,6 @@ def url_to_filename(url: str) -> str:
 #     return url
 
 
-_PAGES_SAVED = "scraped/pages_saved"  # a counter in Scrapy's stats
-
-
 class RecursiveDownloader(scrapy.Spider):
     """
     A Scrapy spider that recursively downloads contents from a given URL to a local dir.
@@ -122,6 +129,7 @@ class RecursiveDownloader(scrapy.Spider):
         **extra_kwargs,
     ):
         self.start_urls = [start_url]
+        self.n_saved = 0
         self.allowed_domains = [urlparse(start_url).hostname]  # Scrapy takes no port here
         self.url_to_filepath = partial(url_to_filepath, rootdir=rootdir)
         self.depth = depth
@@ -152,7 +160,7 @@ class RecursiveDownloader(scrapy.Spider):
 
         with open(filepath, "wb") as f:
             f.write(response.body)
-        self.crawler.stats.inc_value(_PAGES_SAVED)
+        self.n_saved += 1
 
         if self.custom_settings["LOG_LEVEL"] != "ERROR":
             self.log(f"Downloaded {response.url} to {filepath}")
@@ -190,7 +198,7 @@ def _download_site(
     :param mk_missing_dirs: Whether to create missing directories.
     :param verbosity: The verbosity level.
     :param rootdir: The root directory to save the downloaded files.
-    :param report: A queue that gets the :func:`_crawl_outcome`.
+    :param report: A connection that is sent the number of pages saved, and the :func:`_answers`.
     :param extra_kwargs: Extra keyword arguments to pass to the Scrapy spider.
 
     """
@@ -216,27 +224,27 @@ def _download_site(
     )
     process.start()
     if report is not None:
-        report.put(_crawl_outcome(crawler.stats.get_stats()))
+        n_saved = getattr(crawler.spider, "n_saved", 0)
+        report.send((n_saved, _answers(crawler.stats.get_stats())))
 
 
-def _crawl_outcome(stats: Mapping) -> tuple[int, str]:
-    """How many pages a crawl saved, and what else came back, from Scrapy's stats.
+def _answers(stats: Mapping) -> str:
+    """What came back in a crawl, from Scrapy's stats.
 
-    >>> _crawl_outcome({"downloader/response_status_count/403": 1})
-    (0, '403 x 1')
+    >>> _answers({"downloader/response_status_count/403": 1, "spider_exceptions/count": 1})
+    '403 x 1'
     """
     counted = (
         "downloader/response_status_count/",
         "downloader/exception_type_count/",
         "spider_exceptions/",
     )
-    others = [
+    return ", ".join(
         f"{key.removeprefix(prefix).rpartition('.')[2]} x {n}"
         for prefix in counted
         for key, n in sorted(stats.items())
-        if key.startswith(prefix)
-    ]
-    return stats.get(_PAGES_SAVED, 0), ", ".join(others)
+        if key.startswith(prefix) and key != "spider_exceptions/count"  # their total
+    )
 
 
 def is_html_content(content: str | bytes) -> bool:
@@ -463,7 +471,6 @@ def download_site(
     when the crawl stopped on an error.
     """
 
-    report = multiprocessing.SimpleQueue()
     _crawl = partial(
         _download_site,
         url,
@@ -476,14 +483,16 @@ def download_site(
         **extra_kwargs,
     )
 
-    p = multiprocessing.Process(target=_crawl, kwargs={"report": report})
-    p.start()
-    p.join()
-    if p.exitcode or report.empty():
-        raise RuntimeError(f"The crawl of {url} failed (exit code {p.exitcode})")
-    n_saved, others = report.get()
+    received, report = multiprocessing.Pipe(duplex=False)
+    with received, report:
+        p = multiprocessing.Process(target=_crawl, kwargs={"report": report})
+        p.start()
+        p.join()
+        if p.exitcode or not received.poll():
+            raise RuntimeError(f"The crawl of {url} failed (exit code {p.exitcode})")
+        n_saved, answers = received.recv()
     if not n_saved:
-        raise RuntimeError(f"No page of {url} was saved ({others or 'no answer'})")
+        raise RuntimeError(f"No page of {url} was saved ({answers or 'no answer'})")
 
 
 def markdown_of_site(
